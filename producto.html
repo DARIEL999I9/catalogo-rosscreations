@@ -23,34 +23,35 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Great+Vibes&family=Nunito+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/estilos.css?v=f598481c">
+  <link rel="stylesheet" href="css/estilos.css?v=fd171475">
 </head>
 <body>
   <main class="contenedor" id="contenido"><p class="cargando">Cargando…</p></main>
 
   <script type="module">
-    import { NOMBRE_TIENDA, WHATSAPP } from './js/config.js?v=f598481c';
-    import { obtenerProducto, obtenerCategorias, sesionAdmin, categoriaPorNombre, esc, precio, enlace, FOTO_VACIA, ajustesGuardados } from './js/datos.js?v=f598481c';
-    import { estadoTienda, htmlAviso } from './js/horario.js?v=f598481c';
-    import { montarMarco, ICONO_WHATSAPP } from './js/comun.js?v=f598481c';
-    import { agregarAlPedido, htmlTarjetaDedicatoria, conectarDedicatoria, enviarConEnvoltura } from './js/interaccion.js?v=f598481c';
+    import { NOMBRE_TIENDA, WHATSAPP } from './js/config.js?v=fd171475';
+    import { obtenerProducto, obtenerCategoriasTienda, obtenerTemporadas, sesionAdmin, categoriaPorNombre, esc, precio, enlace, FOTO_VACIA, ajustesGuardados } from './js/datos.js?v=fd171475';
+    import { estadoTienda, htmlAviso } from './js/horario.js?v=fd171475';
+    import { montarMarco, ICONO_WHATSAPP } from './js/comun.js?v=fd171475';
+    import { agregarAlPedido, htmlTarjetaDedicatoria, conectarDedicatoria, enviarConEnvoltura } from './js/interaccion.js?v=fd171475';
 
     const codigo = new URLSearchParams(location.search).get('c');
     const contenido = document.getElementById('contenido');
 
-    let producto = null, categorias = [], admin = null;
+    let producto = null, categorias = [], admin = null, temporadas = [];
     try {
-      [producto, categorias, admin] = await Promise.all([
+      [producto, categorias, admin, temporadas] = await Promise.all([
         codigo ? obtenerProducto(codigo) : null,
-        obtenerCategorias(),
+        obtenerCategoriasTienda(),
         sesionAdmin().catch(() => null),
+        obtenerTemporadas().catch(() => []),
       ]);
     } catch (e) {
       console.error(e);
     }
 
-    const sub = producto && categorias.find((c) => c.id === producto.subcategoria_id);
-    const cat = sub && categoriaPorNombre(sub.categoria);
+    const cat = producto && categoriaPorNombre(producto.categoria, categorias);
+    const susTemporadas = producto ? temporadas.filter((t) => t.visible !== false && (producto.temporada_ids || []).includes(t.id)) : [];
     montarMarco(cat ? cat.slug : '');
 
     if (!producto) {
@@ -72,9 +73,11 @@
 
           <div>
             <div class="migas">
-              ${cat ? `<a href="${enlace('categoria.html?c=' + cat.slug)}">${esc(cat.nombre)}</a> · ` : ''}${sub ? esc(sub.nombre) : ''}
+              ${cat ? `<a href="${enlace('categoria.html?c=' + cat.slug)}">${esc(cat.nombre)}</a>` : ''}
             </div>
             <h1>${esc(producto.nombre)}</h1>
+            ${susTemporadas.length ? `<div class="chips-temporada">${susTemporadas.map((t) =>
+              `<a class="chip-temporada" href="${enlace('temporada.html?t=' + encodeURIComponent(t.slug))}">${esc(t.emoji)} ${esc(t.nombre)}</a>`).join('')}</div>` : ''}
             <div class="precio-grande">${precio(producto.precio)}</div>
             ${producto.descripcion ? `<p class="descripcion">${esc(producto.descripcion)}</p>` : ''}
 

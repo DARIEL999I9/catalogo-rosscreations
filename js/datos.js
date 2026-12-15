@@ -1,6 +1,6 @@
 // Acceso a los datos: productos, categorías y sesión.
 // Con ?demo en la dirección usa productos de ejemplo (sirve para probar sin Supabase).
-import { SUPABASE_URL, SUPABASE_KEY, CATEGORIAS, LOGO_ORIGINAL } from './config.js?v=f598481c';
+import { SUPABASE_URL, SUPABASE_KEY, CATEGORIAS, LOGO_ORIGINAL } from './config.js?v=fd171475';
 
 export const MODO_DEMO = new URLSearchParams(location.search).has('demo');
 
@@ -15,18 +15,10 @@ export function cliente() {
 }
 
 async function demo() {
-  return import('./demo.js?v=f598481c');
+  return import('./demo.js?v=fd171475');
 }
 
 // ---------- Lectura pública ----------
-
-export async function obtenerCategorias() {
-  if (MODO_DEMO) return (await demo()).CATEGORIAS_DEMO;
-  const sb = await cliente();
-  const { data, error } = await sb.from('categorias').select('*').order('orden');
-  if (error) throw error;
-  return data;
-}
 
 export async function obtenerProductos() {
   if (MODO_DEMO) return (await demo()).PRODUCTOS_DEMO;
@@ -117,6 +109,24 @@ export function aplicarLogo(url) {
   document.querySelectorAll('link[rel="icon"]').forEach((l) => { l.href = url; });
 }
 
+// ---------- Temporadas (San Valentín, Navidad…) ----------
+
+export async function obtenerTemporadas() {
+  if (MODO_DEMO) return (await demo()).TEMPORADAS_DEMO;
+  const sb = await cliente();
+  const { data, error } = await sb.from('temporadas').select('*').order('orden').order('creado');
+  if (error) throw error;
+  return data;
+}
+
+// Temporadas visibles que tienen al menos un producto disponible, con su conteo
+export function temporadasConProductos(temporadas, productos) {
+  return temporadas
+    .filter((t) => t.visible !== false)
+    .map((t) => ({ ...t, productos: productos.filter((p) => p.disponible && (p.temporada_ids || []).includes(t.id)) }))
+    .filter((t) => t.productos.length);
+}
+
 // ---------- Lookbook ----------
 
 export async function obtenerLooks() {
@@ -151,12 +161,40 @@ export async function sesionAdmin() {
 
 // ---------- Utilidades ----------
 
-export function categoriaPorSlug(slug) {
-  return CATEGORIAS.find((c) => c.slug === slug) || null;
+// ---------- Categorías principales (editables en el panel) ----------
+
+const CLAVE_CATEGORIAS = 'ross-categorias';
+
+// Las últimas que se vieron (para pintar el menú al instante); si no hay, las de respaldo
+export function categoriasGuardadas() {
+  try {
+    const t = localStorage.getItem(CLAVE_CATEGORIAS);
+    if (t) { const lista = JSON.parse(t); if (Array.isArray(lista) && lista.length) return lista; }
+  } catch { /* sin almacenamiento */ }
+  return CATEGORIAS;
 }
 
-export function categoriaPorNombre(nombre) {
-  return CATEGORIAS.find((c) => c.nombre === nombre) || null;
+// Pide la lista actual a Supabase y la recuerda. Incluye las ocultas solo si quien pregunta es la dueña.
+export async function obtenerCategoriasTienda() {
+  if (MODO_DEMO) return CATEGORIAS;
+  try {
+    const sb = await cliente();
+    const { data, error } = await sb.from('categorias_tienda').select('*').order('orden').order('creado');
+    if (error) throw error;
+    const visibles = data.filter((c) => c.visible);
+    try { localStorage.setItem(CLAVE_CATEGORIAS, JSON.stringify(visibles)); } catch { /* sin almacenamiento */ }
+    return data;
+  } catch {
+    return categoriasGuardadas();
+  }
+}
+
+export function categoriaPorSlug(slug, lista = categoriasGuardadas()) {
+  return lista.find((c) => c.slug === slug) || null;
+}
+
+export function categoriaPorNombre(nombre, lista = categoriasGuardadas()) {
+  return lista.find((c) => c.nombre === nombre) || null;
 }
 
 const formato = new Intl.NumberFormat('es-DO', { maximumFractionDigits: 0 });

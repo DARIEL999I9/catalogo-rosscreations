@@ -1,9 +1,9 @@
 // Partes que se repiten en todas las páginas: encabezado, menú inferior, pie y tarjetas.
-import { NOMBRE_TIENDA, WHATSAPP, CATEGORIAS, INSTAGRAM, INSTAGRAM_USUARIO } from './config.js?v=f598481c';
-import { esc, precio, enlace, FOTO_VACIA, ajustesGuardados, obtenerAjustes, aplicarLogo } from './datos.js?v=f598481c';
-import { pintarFranja } from './franja.js?v=f598481c';
-import { estadoTienda, htmlAviso, htmlEstadoCorto } from './horario.js?v=f598481c';
-import { iniciarInteraccion, revelar, registrarProductos, alternarFotos } from './interaccion.js?v=f598481c';
+import { NOMBRE_TIENDA, WHATSAPP, INSTAGRAM, INSTAGRAM_USUARIO } from './config.js?v=fd171475';
+import { esc, precio, enlace, FOTO_VACIA, ajustesGuardados, obtenerAjustes, aplicarLogo, categoriasGuardadas, obtenerCategoriasTienda } from './datos.js?v=fd171475';
+import { pintarFranja } from './franja.js?v=fd171475';
+import { estadoTienda, htmlAviso, htmlEstadoCorto } from './horario.js?v=fd171475';
+import { iniciarInteraccion, revelar, registrarProductos, alternarFotos } from './interaccion.js?v=fd171475';
 export { revelar, registrarProductos };
 
 const ICONOS = {
@@ -12,7 +12,14 @@ const ICONOS = {
   detalles: '<svg viewBox="0 0 24 24"><rect x="3" y="9" width="18" height="12" rx="2"/><path d="M12 9v12M3 13h18M12 9c-2-4-6-4-6-1s4 1 6 1c2 0 6 2 6-1s-4-3-6 1"/></svg>',
   accesorios: '<svg viewBox="0 0 24 24"><path d="M5 4c0 6 3 10 7 10s7-4 7-10"/><circle cx="12" cy="17" r="3"/></svg>',
   buscar: '<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>',
+  temporadas: '<svg viewBox="0 0 24 24"><path d="M12 3l1.8 4.6L18.5 9l-4.7 1.4L12 15l-1.8-4.6L5.5 9l4.7-1.4z"/><path d="M18 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/></svg>',
+  mas: '<svg viewBox="0 0 24 24"><rect x="4" y="4" width="6" height="6" rx="1.5"/><rect x="14" y="4" width="6" height="6" rx="1.5"/><rect x="4" y="14" width="6" height="6" rx="1.5"/><rect x="14" y="14" width="6" height="6" rx="1.5"/></svg>',
 };
+
+// Ícono de una categoría: los dibujos para las tres de siempre; el emoji para las nuevas
+function iconoCategoria(c) {
+  return ICONOS[c.slug] || `<span class="icono-emoji" aria-hidden="true">${esc(c.emoji || '🛍️')}</span>`;
+}
 
 export const ICONO_INSTAGRAM =
   '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="17.5" cy="6.5" r="1.3"/></svg>';
@@ -20,15 +27,34 @@ export const ICONO_INSTAGRAM =
 export const ICONO_WHATSAPP =
   '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1-.7.8-.8 1-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.3-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.7a2.7 2.7 0 0 0 1.8-1.3 2.2 2.2 0 0 0 .1-1.3c0-.1-.2-.2-.4-.3z"/></svg>';
 
-// pagina: 'inicio' | 'flores' | 'detalles' | 'accesorios' | 'buscar' | ''
-export function montarMarco(pagina) {
+// pagina: 'inicio' | slug de una categoría | 'temporadas' | 'buscar' | ''
+function htmlMenus(pagina, categorias) {
   const actual = (clave) => (clave === pagina ? ' aria-current="page"' : '');
-  const enlaces = [
+  const cats = categorias.filter((c) => c.visible !== false);
+  // Computadora: todo el menú
+  const escritorio = [
     { clave: 'inicio', texto: 'Inicio', href: 'index.html' },
-    ...CATEGORIAS.map((c) => ({ clave: c.slug, texto: c.nombre, href: `categoria.html?c=${c.slug}` })),
+    ...cats.map((c) => ({ clave: c.slug, texto: c.nombre, href: `categoria.html?c=${c.slug}` })),
+    { clave: 'temporadas', texto: 'Temporadas', href: 'temporada.html' },
     { clave: 'buscar', texto: 'Buscar', href: 'categoria.html?c=todos&buscar=1' },
   ];
+  // Celular: 5 espacios. Si hay más de 3 categorías, las demás van en «Más»
+  const visiblesAbajo = cats.length > 3 ? cats.slice(0, 2) : cats;
+  const abajo = [
+    { clave: 'inicio', texto: 'Inicio', href: 'index.html', icono: ICONOS.inicio },
+    ...visiblesAbajo.map((c) => ({ clave: c.slug, texto: c.nombre, href: `categoria.html?c=${c.slug}`, icono: iconoCategoria(c) })),
+    ...(cats.length > 3 ? [{ clave: 'mas', texto: 'Más', href: 'categoria.html?c=todos', icono: ICONOS.mas,
+      activo: cats.slice(2).some((c) => c.slug === pagina) || pagina === 'buscar' }] : []),
+    { clave: 'temporadas', texto: 'Temporadas', href: 'temporada.html', icono: ICONOS.temporadas },
+  ];
+  return {
+    escritorio: escritorio.map((e) => `<a href="${enlace(e.href)}"${actual(e.clave)}>${e.texto}</a>`).join(''),
+    abajo: abajo.map((e) => `<a href="${enlace(e.href)}"${e.activo ? ' aria-current="page"' : actual(e.clave)}>${e.icono}<span>${esc(e.texto)}</span></a>`).join(''),
+  };
+}
 
+export function montarMarco(pagina) {
+  const menus = htmlMenus(pagina, categoriasGuardadas());
   const guardados = ajustesGuardados();
   document.body.insertAdjacentHTML('afterbegin', `
     <div id="franja"></div>
@@ -39,9 +65,8 @@ export function montarMarco(pagina) {
           <img src="${esc(guardados.logo)}" alt="" width="36" height="36" data-logo>
           <span>${esc(NOMBRE_TIENDA)}</span>
         </a>
-        <nav class="menu-escritorio" aria-label="Menú principal">
-          ${enlaces.map((e) => `<a href="${enlace(e.href)}"${actual(e.clave)}>${e.texto}</a>`).join('')}
-        </nav>
+        <nav class="menu-escritorio" aria-label="Menú principal" id="menu-escritorio">${menus.escritorio}</nav>
+        <a class="buscar-encabezado" href="${enlace('categoria.html?c=todos&buscar=1')}" aria-label="Buscar productos">${ICONOS.buscar}</a>
       </div>
     </header>`);
 
@@ -57,9 +82,18 @@ export function montarMarco(pagina) {
         <a class="acceso" href="admin.html">Acceso</a>
       </div>
     </footer>
-    <nav class="nav-inferior" aria-label="Menú">
-      ${enlaces.map((e) => `<a href="${enlace(e.href)}"${actual(e.clave)}>${ICONOS[e.clave]}<span>${e.texto}</span></a>`).join('')}
-    </nav>`);
+    <nav class="nav-inferior" aria-label="Menú" id="nav-inferior">${menus.abajo}</nav>`);
+
+  // Categorías: primero las últimas conocidas, luego las actuales de Supabase
+  const antes = JSON.stringify(categoriasGuardadas());
+  obtenerCategoriasTienda().then((lista) => {
+    const visibles = lista.filter((c) => c.visible !== false);
+    if (JSON.stringify(visibles) === antes) return;
+    const nuevos = htmlMenus(pagina, visibles);
+    document.getElementById('menu-escritorio').innerHTML = nuevos.escritorio;
+    document.getElementById('nav-inferior').innerHTML = nuevos.abajo;
+    document.dispatchEvent(new CustomEvent('categorias', { detail: visibles }));
+  });
 
   // Franja y logo: primero lo último que se vio (instantáneo), luego lo actual de Supabase
   const franja = document.getElementById('franja');

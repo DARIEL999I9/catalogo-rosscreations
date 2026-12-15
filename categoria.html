@@ -23,14 +23,14 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Great+Vibes&family=Nunito+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/estilos.css?v=f598481c">
+  <link rel="stylesheet" href="css/estilos.css?v=fd171475">
 </head>
 <body>
   <main class="contenedor">
     <div class="barra-filtros">
       <h1 id="titulo">Catálogo</h1>
       <input class="buscador" id="buscador" type="search" placeholder="Buscar productos" aria-label="Buscar productos" autocomplete="off">
-      <div class="fila-chips" id="chips" role="group" aria-label="Subcategorías"></div>
+      <div class="fila-chips" id="chips" role="group" aria-label="Categorías"></div>
       <div class="fila-orden">
         <span id="conteo"></span>
         <label>Ordenar
@@ -48,19 +48,14 @@
   </main>
 
   <script type="module">
-    import { NOMBRE_TIENDA } from './js/config.js?v=f598481c';
-    import { obtenerProductos, obtenerCategorias, obtenerLooks, sesionAdmin, categoriaPorSlug, esc } from './js/datos.js?v=f598481c';
-    import { montarMarco, pintarCuadricula, mensajeError, revelar } from './js/comun.js?v=f598481c';
-    import { pintarLookbook } from './js/lookbook.js?v=f598481c';
+    import { NOMBRE_TIENDA } from './js/config.js?v=fd171475';
+    import { obtenerProductos, obtenerCategoriasTienda, obtenerLooks, sesionAdmin, categoriaPorSlug, esc } from './js/datos.js?v=fd171475';
+    import { montarMarco, pintarCuadricula, mensajeError, revelar } from './js/comun.js?v=fd171475';
+    import { pintarLookbook } from './js/lookbook.js?v=fd171475';
 
     const params = new URLSearchParams(location.search);
     const slug = params.get('c') || 'todos';
-    const categoria = categoriaPorSlug(slug);           // null = todas las categorías
-    montarMarco(categoria ? categoria.slug : 'buscar');
-
-    const titulo = categoria ? categoria.nombre : 'Buscar';
-    document.title = `${titulo} · ${NOMBRE_TIENDA}`;
-    document.getElementById('titulo').textContent = titulo;
+    montarMarco(slug === 'todos' ? 'buscar' : slug);
 
     const lista = document.getElementById('lista');
     const chips = document.getElementById('chips');
@@ -70,15 +65,17 @@
     if (params.get('buscar')) buscador.focus();
     buscador.value = params.get('q') || '';
 
-    const sinAcentos = (t) => String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
-    let productos = [], subcategorias = [], subActiva = null, esAdmin = false;
+    const sinAcentos = (t) => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    let productos = [], categorias = [], catActiva = null, esAdmin = false, categoria = null;
 
     try {
-      const [todos, cats, admin] = await Promise.all([obtenerProductos(), obtenerCategorias(), sesionAdmin().catch(() => null)]);
+      const [todos, cats, admin] = await Promise.all([obtenerProductos(), obtenerCategoriasTienda(), sesionAdmin().catch(() => null)]);
       esAdmin = !!admin;
-      subcategorias = cats.filter((c) => c.visible && (!categoria || c.categoria === categoria.nombre));
-      const ids = new Set(subcategorias.map((c) => c.id));
-      productos = todos.filter((p) => p.disponible && ids.has(p.subcategoria_id));
+      categorias = cats.filter((c) => c.visible !== false);
+      categoria = categoriaPorSlug(slug, categorias);          // null = todas las categorías
+      const nombres = new Set(categorias.map((c) => c.nombre));
+      productos = todos.filter((p) => p.disponible && nombres.has(p.categoria) && (!categoria || p.categoria === categoria.nombre));
+      ponerTitulo();
       pintarChips();
       pintar();
       if (!categoria || categoria.slug === 'accesorios') {
@@ -88,21 +85,30 @@
         }).catch(console.error);
       }
     } catch (e) {
+      ponerTitulo();
       mensajeError(lista, e);
     }
 
+    function ponerTitulo() {
+      const titulo = categoria ? categoria.nombre : 'Buscar';
+      document.title = `${titulo} · ${NOMBRE_TIENDA}`;
+      document.getElementById('titulo').textContent = titulo;
+    }
+
+    // En «Buscar» los chips son las categorías; dentro de una categoría no hace falta filtrar más
     function pintarChips() {
-      const conProductos = subcategorias.filter((s) => productos.some((p) => p.subcategoria_id === s.id));
-      if (!conProductos.length) { chips.innerHTML = ''; return; }
-      chips.innerHTML = [`<button class="chip" data-id="" aria-pressed="${subActiva === null}">Todo</button>`,
-        ...conProductos.map((s) => `<button class="chip" data-id="${s.id}" aria-pressed="${subActiva === s.id}">${esc(s.nombre)}</button>`)
+      if (categoria) { chips.innerHTML = ''; return; }
+      const conProductos = categorias.filter((c) => productos.some((p) => p.categoria === c.nombre));
+      if (conProductos.length < 2) { chips.innerHTML = ''; return; }
+      chips.innerHTML = [`<button class="chip" data-cat="" aria-pressed="${catActiva === null}">Todo</button>`,
+        ...conProductos.map((c) => `<button class="chip" data-cat="${esc(c.nombre)}" aria-pressed="${catActiva === c.nombre}">${esc(c.nombre)}</button>`)
       ].join('');
     }
 
     function pintar() {
       const q = sinAcentos(buscador.value.trim());
       let vista = productos.filter((p) =>
-        (subActiva === null || p.subcategoria_id === subActiva) &&
+        (catActiva === null || p.categoria === catActiva) &&
         (!q || sinAcentos(p.nombre + ' ' + p.descripcion + ' ' + p.codigo).includes(q)));
       if (orden.value === 'menor') vista.sort((a, b) => a.precio - b.precio);
       else if (orden.value === 'mayor') vista.sort((a, b) => b.precio - a.precio);
@@ -117,7 +123,7 @@
     chips.addEventListener('click', (e) => {
       const boton = e.target.closest('.chip');
       if (!boton) return;
-      subActiva = boton.dataset.id ? Number(boton.dataset.id) : null;
+      catActiva = boton.dataset.cat || null;
       pintarChips();
       pintar();
     });

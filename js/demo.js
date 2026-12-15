@@ -34,8 +34,9 @@ export const CATEGORIAS_DEMO = [
   { id: 11, categoria: 'Accesorios', nombre: 'Temporada', orden: 4, visible: true },
 ];
 
+const CATEGORIA_DE_SUB = { 1: 'Flores', 2: 'Flores', 3: 'Flores', 4: 'Flores', 5: 'Detalles', 6: 'Detalles', 7: 'Detalles', 8: 'Accesorios', 9: 'Accesorios', 10: 'Accesorios', 11: 'Accesorios' };
 const p = (codigo, nombre, subcategoria_id, precio, fotos, extra = {}) => ({
-  codigo, nombre, subcategoria_id, precio, fotos,
+  codigo, nombre, subcategoria_id, categoria: CATEGORIA_DE_SUB[subcategoria_id], temporada_ids: [], precio, fotos,
   descripcion: 'Producto de ejemplo para ver cómo se verá el catálogo.',
   personalizable: false, etiqueta: null, disponible: true, destacado: false,
   creado: '2026-11-30', ...extra,
@@ -68,3 +69,12 @@ export const LOOKS_DEMO = [
   { id: 1, foto: 'img/lookbook/modelo-1.webp', titulo: 'Color que se nota', texto: 'Perlas en vino, coral y crema con un toque dorado.',
     piezas: [{ codigo: 'AC-004', x: 31, y: 43 }, { codigo: 'AC-005', x: 84, y: 96 }], visible: true, orden: 0 },
 ];
+
+export const TEMPORADAS_DEMO = [
+  { id: 1, nombre: 'Navidad', slug: 'navidad', emoji: '🎄', descripcion: 'Regalos, arreglos y detalles para compartir en Navidad.', visible: true, orden: 10 },
+  { id: 2, nombre: 'San Valentín', slug: 'san-valentin', emoji: '💘', descripcion: 'Rosas, detalles y sorpresas para tu persona favorita.', visible: true, orden: 20 },
+  { id: 3, nombre: 'Verano', slug: 'verano', emoji: '☀️', descripcion: 'Colores frescos para el verano.', visible: false, orden: 30 },
+];
+// Productos de ejemplo en cada temporada
+const EN_TEMPORADA = { 'DE-002': [1], 'DE-003': [1], 'AC-003': [1], 'FL-004': [1, 2], 'FL-001': [2], 'AC-001': [2], 'FL-003': [2] };
+PRODUCTOS_DEMO.forEach((x) => { x.temporada_ids = EN_TEMPORADA[x.codigo] || []; });

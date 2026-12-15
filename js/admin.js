@@ -1,11 +1,11 @@
 // Panel de administración: inicio de sesión y edición de productos.
 // Con ?demo funciona con datos de ejemplo en memoria (nada se guarda).
-import { CATEGORIAS, LOGO_ORIGINAL } from './config.js?v=f598481c';
-import { MODO_DEMO, cliente, esc, precio, FOTO_VACIA, enlace, obtenerAjustes, guardarAjuste, FRANJA_PREDETERMINADA, obtenerResenas, HORARIO_PREDETERMINADO, obtenerLooks } from './datos.js?v=f598481c';
-import { htmlFranja, separarEmojis } from './franja.js?v=f598481c';
-import { estrellasHTML } from './resenas.js?v=f598481c';
-import { iniciarPetalos, resolverEfecto, efectoDeHoy, EFECTOS } from './petalos.js?v=f598481c';
-import { estadoTienda, NOMBRES_DIAS } from './horario.js?v=f598481c';
+import { LOGO_ORIGINAL } from './config.js?v=fd171475';
+import { MODO_DEMO, cliente, esc, precio, FOTO_VACIA, enlace, obtenerAjustes, guardarAjuste, FRANJA_PREDETERMINADA, obtenerResenas, HORARIO_PREDETERMINADO, obtenerLooks, obtenerTemporadas } from './datos.js?v=fd171475';
+import { htmlFranja, separarEmojis } from './franja.js?v=fd171475';
+import { estrellasHTML } from './resenas.js?v=fd171475';
+import { iniciarPetalos, resolverEfecto, efectoDeHoy, EFECTOS } from './petalos.js?v=fd171475';
+import { estadoTienda, NOMBRES_DIAS } from './horario.js?v=fd171475';
 
 // Hay que leer la dirección ANTES de crear el cliente de Supabase, porque él la limpia.
 const HASH_INICIAL = location.hash;
@@ -13,7 +13,7 @@ const VIENE_A_ELEGIR_CLAVE = /type=(invite|recovery)/.test(HASH_INICIAL);
 const EDITAR_INICIAL = decodeURIComponent((HASH_INICIAL.match(/editar=([^&]+)/) || [])[1] || '');
 
 const $ = (id) => document.getElementById(id);
-const vistas = ['vista-cargando', 'vista-login', 'vista-clave', 'vista-sin-permiso', 'vista-panel', 'vista-form', 'vista-tienda', 'vista-resenas', 'vista-resena-form', 'vista-looks', 'vista-look-form'];
+const vistas = ['vista-categoria-form', 'vista-temporada-form', 'vista-cargando', 'vista-login', 'vista-clave', 'vista-sin-permiso', 'vista-panel', 'vista-form', 'vista-tienda', 'vista-resenas', 'vista-resena-form', 'vista-looks', 'vista-look-form'];
 function mostrar(vista) {
   vistas.forEach((v) => $(v).classList.toggle('oculto', v !== vista));
   const conPestanas = ['vista-panel', 'vista-tienda', 'vista-resenas', 'vista-looks'].includes(vista);
@@ -45,9 +45,34 @@ const apiReal = {
   },
   async categorias() {
     const sb = await cliente();
-    const { data, error } = await sb.from('categorias').select('*').order('orden');
+    const { data, error } = await sb.from('categorias_tienda').select('*').order('orden').order('creado');
     if (error) throw error;
     return data;
+  },
+  async guardarCategoria(datos, id) {
+    const sb = await cliente();
+    const consulta = id ? sb.from('categorias_tienda').update(datos).eq('id', id) : sb.from('categorias_tienda').insert(datos);
+    const { data, error } = await consulta.select().single();
+    if (error) throw error;
+    return data;
+  },
+  async borrarCategoria(id) {
+    const sb = await cliente();
+    const { error } = await sb.from('categorias_tienda').delete().eq('id', id);
+    if (error) throw error;
+  },
+  temporadas: () => obtenerTemporadas(),
+  async guardarTemporada(datos, id) {
+    const sb = await cliente();
+    const consulta = id ? sb.from('temporadas').update(datos).eq('id', id) : sb.from('temporadas').insert(datos);
+    const { data, error } = await consulta.select().single();
+    if (error) throw error;
+    return data;
+  },
+  async borrarTemporada(id) {
+    const sb = await cliente();
+    const { error } = await sb.from('temporadas').delete().eq('id', id);
+    if (error) throw error;
   },
   async guardar(datos, id) {
     const sb = await cliente();
@@ -126,14 +151,38 @@ const apiReal = {
 };
 
 async function crearApiDemo() {
-  const { PRODUCTOS_DEMO, CATEGORIAS_DEMO, RESENAS_DEMO, LOOKS_DEMO } = await import('./demo.js?v=f598481c');
+  const { PRODUCTOS_DEMO, RESENAS_DEMO, LOOKS_DEMO, TEMPORADAS_DEMO } = await import('./demo.js?v=fd171475');
+  const { CATEGORIAS } = await import('./config.js?v=fd171475');
+  const categoriasDemo = CATEGORIAS.map((c, i) => ({ ...c, id: i + 1, orden: (i + 1) * 10 }));
+  const temporadasDemo = TEMPORADAS_DEMO.map((t) => ({ ...t }));
   const looksDemo = LOOKS_DEMO.map((l) => ({ ...l }));
   const resenasDemo = RESENAS_DEMO.map((r) => ({ ...r }));
   let siguiente = 1;
   const productos = PRODUCTOS_DEMO.map((p) => ({ ...p, id: siguiente++ }));
   return {
     async listar() { return productos.map((p) => ({ ...p })); },
-    async categorias() { return CATEGORIAS_DEMO; },
+    async categorias() { return categoriasDemo.map((c) => ({ ...c })); },
+    async guardarCategoria(datos, id) {
+      if (categoriasDemo.some((c) => (c.nombre === datos.nombre || c.slug === datos.slug || c.prefijo === datos.prefijo) && c.id !== id)) throw { code: '23505' };
+      if (id) {
+        const c = categoriasDemo.find((x) => x.id === id);
+        productos.forEach((p) => { if (p.categoria === c.nombre && datos.nombre) p.categoria = datos.nombre; });
+        Object.assign(c, datos); return { ...c };
+      }
+      const nueva = { ...datos, id: Date.now() }; categoriasDemo.push(nueva); return { ...nueva };
+    },
+    async borrarCategoria(id) {
+      const c = categoriasDemo.find((x) => x.id === id);
+      if (productos.some((p) => p.categoria === c.nombre)) throw { code: '23503' };
+      categoriasDemo.splice(categoriasDemo.indexOf(c), 1);
+    },
+    temporadas: async () => temporadasDemo.map((t) => ({ ...t })),
+    async guardarTemporada(datos, id) {
+      if (temporadasDemo.some((t) => t.slug === datos.slug && t.id !== id)) throw { code: '23505' };
+      if (id) { Object.assign(temporadasDemo.find((t) => t.id === id), datos); return { ...temporadasDemo.find((t) => t.id === id) }; }
+      const nueva = { ...datos, id: Date.now() }; temporadasDemo.push(nueva); return { ...nueva };
+    },
+    async borrarTemporada(id) { temporadasDemo.splice(temporadasDemo.findIndex((t) => t.id === id), 1); },
     async guardar(datos, id) {
       if (productos.some((p) => p.codigo === datos.codigo && p.id !== id)) throw { code: '23505' };
       if (id) { Object.assign(productos.find((p) => p.id === id), datos); return { ...datos, id }; }
@@ -259,12 +308,13 @@ $('salir-sin-permiso').addEventListener('click', salir);
 // Lista de productos
 // =============================================================
 let productos = [];
-let categorias = [];
+let categorias = [];   // categorías principales (Flores, Detalles…)
+let temporadas = [];
 
 async function entrarAlPanel() {
   mostrar('vista-cargando');
   try {
-    [productos, categorias] = await Promise.all([api.listar(), api.categorias()]);
+    [productos, categorias, temporadas] = await Promise.all([api.listar(), api.categorias(), api.temporadas().catch(() => [])]);
   } catch (e) {
     console.error(e);
     $('vista-cargando').innerHTML = '<p class="vacio">No se pudieron cargar los productos. Recarga la página.</p>';
@@ -272,6 +322,8 @@ async function entrarAlPanel() {
   }
   llenarSelects();
   pintarLista();
+  pintarCategoriasAdmin();
+  pintarTemporadasAdmin();
   mostrar('vista-panel');
   api.ajustes().then(cargarAjustesTienda).catch(console.error);
   cargarResenas();
@@ -283,16 +335,15 @@ async function entrarAlPanel() {
   }
 }
 
-const subPorId = (id) => categorias.find((c) => c.id === id);
+const categoriaDe = (nombre) => categorias.find((c) => c.nombre === nombre);
 
 function llenarSelects() {
   $('filtro-categoria').innerHTML = '<option value="">Todas las categorías</option>' +
-    CATEGORIAS.map((c) => `<option value="${esc(c.nombre)}">${esc(c.nombre)}</option>`).join('');
-  $('f-sub').innerHTML = '<option value="">Elige una subcategoría</option>' + CATEGORIAS.map((c) => `
-    <optgroup label="${esc(c.nombre)}">
-      ${categorias.filter((s) => s.categoria === c.nombre)
-        .map((s) => `<option value="${s.id}">${esc(s.nombre)}${s.visible ? '' : ' (oculta)'}</option>`).join('')}
-    </optgroup>`).join('');
+    categorias.map((c) => `<option value="${esc(c.nombre)}">${esc(c.nombre)}</option>`).join('');
+  const actual = $('f-categoria').value;
+  $('f-categoria').innerHTML = '<option value="">Elige una categoría</option>' +
+    categorias.map((c) => `<option value="${esc(c.nombre)}">${esc(c.emoji || '')} ${esc(c.nombre)}${c.visible ? '' : ' (oculta)'}</option>`).join('');
+  $('f-categoria').value = actual;
 }
 
 function pintarLista() {
@@ -300,8 +351,7 @@ function pintarLista() {
   const cat = $('filtro-categoria').value;
   const estado = $('filtro-estado').value;
   const vista = productos.filter((p) => {
-    const sub = subPorId(p.subcategoria_id);
-    if (cat && sub?.categoria !== cat) return false;
+    if (cat && p.categoria !== cat) return false;
     if (estado === 'disponible' && !p.disponible) return false;
     if (estado === 'oculto' && p.disponible) return false;
     if (estado === 'destacado' && !p.destacado) return false;
@@ -311,13 +361,13 @@ function pintarLista() {
   $('conteo').textContent = `(${productos.length})`;
   if (ordenando) return pintarListaOrden();
   $('lista').innerHTML = vista.length ? vista.map((p) => {
-    const sub = subPorId(p.subcategoria_id);
+    const emojisTemporada = temporadas.filter((t) => (p.temporada_ids || []).includes(t.id)).map((t) => t.emoji).join(' ');
     return `
       <li class="fila-producto ${p.disponible ? '' : 'apagado'}" data-id="${p.id}">
         <img src="${esc(p.fotos?.[0] || FOTO_VACIA)}" alt="" loading="lazy">
         <div class="datos">
           <strong>${esc(p.nombre)}</strong>
-          <small>${esc(p.codigo)} · ${esc(sub?.nombre || 'Sin subcategoría')}</small>
+          <small>${esc(p.codigo)} · ${esc(p.categoria || 'Sin categoría')}${emojisTemporada ? ' · ' + esc(emojisTemporada) : ''}</small>
           <span class="precio">${precio(p.precio)}</span>
         </div>
         <div class="controles">
@@ -414,7 +464,8 @@ function abrirFormulario(p = null) {
   fotosQuitadas = [];
   $('form-titulo').textContent = p ? 'Editar producto' : 'Nuevo producto';
   $('f-nombre').value = p?.nombre || '';
-  $('f-sub').value = p?.subcategoria_id || '';
+  $('f-categoria').value = p?.categoria || '';
+  pintarSelectorTemporadas(p?.temporada_ids || []);
   $('f-precio').value = p ? Number(p.precio) : '';
   $('f-codigo').value = p?.codigo || '';
   $('f-descripcion').value = p?.descripcion || '';
@@ -440,8 +491,7 @@ function siguienteCodigo(prefijo) {
 $('duplicar').addEventListener('click', () => {
   if (!editando) return;
   const original = editando;
-  const sub = subPorId(original.subcategoria_id);
-  const cat = CATEGORIAS.find((c) => c.nombre === sub?.categoria);
+  const cat = categoriaDe(original.categoria);
   abrirFormulario({ ...original, id: undefined, nombre: `${original.nombre} (copia)`, codigo: cat ? siguienteCodigo(cat.prefijo) : '' });
   editando = null;                       // se guardará como producto nuevo
   $('form-titulo').textContent = 'Copia de producto';
@@ -452,16 +502,21 @@ $('duplicar').addEventListener('click', () => {
 $('volver').addEventListener('click', () => { liberarVistasPrevias(); mostrar('vista-panel'); });
 
 // Código automático según la categoría: FL-001, FL-002…
-$('f-sub').addEventListener('change', () => {
-  if (editando || $('f-codigo').value.trim()) return;
-  const sub = subPorId(Number($('f-sub').value));
-  const cat = CATEGORIAS.find((c) => c.nombre === sub?.categoria);
+$('f-categoria').addEventListener('change', () => {
+  if (editando) return;
+  const cat = categoriaDe($('f-categoria').value);
   if (!cat) return;
-  const usados = productos.map((p) => p.codigo).filter((c) => c.startsWith(cat.prefijo + '-'))
-    .map((c) => parseInt(c.split('-')[1], 10)).filter(Number.isFinite);
-  const n = (usados.length ? Math.max(...usados) : 0) + 1;
-  $('f-codigo').value = `${cat.prefijo}-${String(n).padStart(3, '0')}`;
+  // Pone el código automático (o lo cambia si todavía era el automático de otra categoría)
+  const actual = $('f-codigo').value.trim();
+  if (!actual || /^[A-Z]{2,3}-\d{3}$/.test(actual)) $('f-codigo').value = siguienteCodigo(cat.prefijo);
 });
+
+function pintarSelectorTemporadas(marcadas) {
+  $('f-temporadas').innerHTML = temporadas.length
+    ? temporadas.map((t) => `<label class="chip-marcar"><input type="checkbox" value="${t.id}" ${marcadas.includes(t.id) ? 'checked' : ''}>
+        <span>${esc(t.emoji)} ${esc(t.nombre)}${t.visible ? '' : ' (oculta)'}</span></label>`).join('')
+    : '<span class="ayuda">Todavía no hay temporadas. Créalas en la pestaña «Tienda».</span>';
+}
 
 function pintarFotos() {
   $('fotos').innerHTML = fotos.map((f, i) => `
@@ -539,7 +594,8 @@ $('form-producto').addEventListener('submit', async (e) => {
   const error = $('form-error');
   const datos = {
     nombre: $('f-nombre').value.trim(),
-    subcategoria_id: Number($('f-sub').value) || null,
+    categoria: $('f-categoria').value || null,
+    temporada_ids: [...$('f-temporadas').querySelectorAll('input:checked')].map((i) => Number(i.value)),
     precio: Number($('f-precio').value),
     codigo: $('f-codigo').value.trim().toUpperCase(),
     descripcion: $('f-descripcion').value.trim(),
@@ -549,7 +605,7 @@ $('form-producto').addEventListener('submit', async (e) => {
     personalizable: $('f-personalizable').checked,
   };
   if (!datos.nombre) return (error.textContent = 'Falta el nombre.');
-  if (!datos.subcategoria_id) return (error.textContent = 'Elige una subcategoría.');
+  if (!datos.categoria) return (error.textContent = 'Elige una categoría.');
   if ($('f-precio').value === '' || !(datos.precio >= 0)) return (error.textContent = 'Escribe un precio válido.');
   if (!datos.codigo) return (error.textContent = 'Falta el código.');
   error.textContent = '';
@@ -1226,6 +1282,263 @@ $('borrar-look').addEventListener('click', async () => {
     mostrar('vista-looks');
     aviso('Look borrado.');
   } catch (fallo) { console.error(fallo); aviso('No se pudo borrar el look.'); }
+});
+
+// =============================================================
+// Categorías y temporadas (pestaña «Tienda»)
+// =============================================================
+const slugDe = (texto) => String(texto).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
+  .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'seccion';
+const contarEnCategoria = (nombre) => productos.filter((p) => p.categoria === nombre).length;
+const contarEnTemporada = (id) => productos.filter((p) => (p.temporada_ids || []).includes(id)).length;
+
+document.querySelectorAll('[data-volver-tienda]').forEach((b) => b.addEventListener('click', () => mostrar('vista-tienda')));
+
+// ----- Categorías -----
+let categoriaEditando = null;
+
+function pintarCategoriasAdmin() {
+  $('lista-categorias').innerHTML = categorias.map((c, i) => `
+    <li class="${c.visible ? '' : 'apagado'}" data-id="${c.id}">
+      <span class="ls-emoji" aria-hidden="true">${esc(c.emoji || '🛍️')}</span>
+      <div class="ls-datos"><strong>${esc(c.nombre)}</strong><small>${esc(c.prefijo)} · ${contarEnCategoria(c.nombre)} productos${c.visible ? '' : ' · oculta'}</small></div>
+      <div class="ls-acciones">
+        <button type="button" data-mover-cat="-1" aria-label="Subir ${esc(c.nombre)}" ${i === 0 ? 'disabled' : ''}>↑</button>
+        <button type="button" data-mover-cat="1" aria-label="Bajar ${esc(c.nombre)}" ${i === categorias.length - 1 ? 'disabled' : ''}>↓</button>
+        <button type="button" class="boton boton-claro boton-chico" data-editar-cat>Editar</button>
+      </div>
+    </li>`).join('') || '<li class="vacio">No hay categorías.</li>';
+}
+
+$('lista-categorias').addEventListener('click', async (e) => {
+  const fila = e.target.closest('[data-id]');
+  if (!fila) return;
+  const i = categorias.findIndex((c) => String(c.id) === fila.dataset.id);
+  if (e.target.closest('[data-editar-cat]')) return abrirCategoria(categorias[i]);
+  const mover = e.target.closest('[data-mover-cat]');
+  if (!mover) return;
+  const j = i + Number(mover.dataset.moverCat);
+  if (j < 0 || j >= categorias.length) return;
+  [categorias[i], categorias[j]] = [categorias[j], categorias[i]];
+  pintarCategoriasAdmin();
+  try {
+    await Promise.all(categorias.map((c, k) => (c.orden === (k + 1) * 10 ? null
+      : api.guardarCategoria({ orden: (c.orden = (k + 1) * 10) }, c.id))));
+    llenarSelects();
+    aviso('Orden guardado: así se ve en el menú de la tienda.');
+  } catch (fallo) { console.error(fallo); aviso('No se pudo guardar el orden.'); }
+});
+
+function abrirCategoria(c = null) {
+  categoriaEditando = c;
+  $('categoria-titulo-form').textContent = c ? 'Editar categoría' : 'Nueva categoría';
+  $('c-emoji').value = c?.emoji || '';
+  $('c-nombre').value = c?.nombre || '';
+  $('c-texto').value = c?.texto || '';
+  $('c-prefijo').value = c?.prefijo || '';
+  $('c-prefijo').disabled = !!c && contarEnCategoria(c.nombre) > 0;   // no cambiar letras si ya hay códigos
+  $('c-visible').checked = c ? c.visible : true;
+  $('borrar-categoria').classList.toggle('oculto', !c);
+  $('categoria-error').textContent = '';
+  mostrar('vista-categoria-form');
+}
+$('nueva-categoria').addEventListener('click', () => abrirCategoria());
+
+// Sugerir las letras del código a partir del nombre
+$('c-nombre').addEventListener('input', () => {
+  if (categoriaEditando || $('c-prefijo').dataset.tocado) return;
+  $('c-prefijo').value = slugDe($('c-nombre').value).replace(/-/g, '').slice(0, 2).toUpperCase();
+});
+$('c-prefijo').addEventListener('input', () => {
+  $('c-prefijo').dataset.tocado = '1';
+  $('c-prefijo').value = $('c-prefijo').value.toUpperCase().replace(/[^A-Z]/g, '');
+});
+
+$('form-categoria').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const error = $('categoria-error');
+  const datos = {
+    nombre: $('c-nombre').value.trim(),
+    emoji: $('c-emoji').value.trim() || '🛍️',
+    texto: $('c-texto').value.trim(),
+    prefijo: $('c-prefijo').value.trim().toUpperCase(),
+    visible: $('c-visible').checked,
+  };
+  if (!datos.nombre) return (error.textContent = 'Falta el nombre.');
+  if (!/^[A-Z]{2,3}$/.test(datos.prefijo)) return (error.textContent = 'Las letras del código deben ser 2 o 3 letras, sin acentos (ej.: PE).');
+  if (categorias.some((c) => c !== categoriaEditando && c.nombre.toLowerCase() === datos.nombre.toLowerCase()))
+    return (error.textContent = 'Ya hay una categoría con ese nombre.');
+  if (categorias.some((c) => c !== categoriaEditando && c.prefijo === datos.prefijo))
+    return (error.textContent = `Las letras ${datos.prefijo} ya las usa otra categoría.`);
+  if (!categoriaEditando) {
+    datos.slug = slugDe(datos.nombre);
+    datos.orden = (Math.max(0, ...categorias.map((c) => c.orden || 0)) + 10);
+  }
+  if (categoriaEditando && contarEnCategoria(categoriaEditando.nombre) > 0) delete datos.prefijo;
+  error.textContent = '';
+  const boton = $('guardar-categoria');
+  boton.disabled = true; boton.textContent = 'Guardando…';
+  try {
+    const nombreAnterior = categoriaEditando?.nombre;
+    const guardada = await api.guardarCategoria(datos, categoriaEditando?.id);
+    if (categoriaEditando) {
+      // los productos se actualizan solos en Supabase; aquí también, para que la lista coincida
+      if (nombreAnterior !== guardada.nombre) productos.forEach((p) => { if (p.categoria === nombreAnterior) p.categoria = guardada.nombre; });
+      Object.assign(categoriaEditando, guardada);
+    } else categorias.push(guardada);
+    llenarSelects(); pintarCategoriasAdmin(); pintarLista();
+    mostrar('vista-tienda');
+    aviso(categoriaEditando ? 'Categoría actualizada.' : 'Categoría creada. Ya puedes poner productos en ella.');
+  } catch (fallo) {
+    console.error(fallo);
+    error.textContent = fallo?.code === '23505' ? 'Ese nombre o esas letras ya existen.' : 'No se pudo guardar. Revisa tu conexión e inténtalo de nuevo.';
+  } finally {
+    boton.disabled = false; boton.textContent = 'Guardar categoría';
+  }
+});
+
+$('borrar-categoria').addEventListener('click', async () => {
+  const c = categoriaEditando;
+  if (!c) return;
+  const n = contarEnCategoria(c.nombre);
+  if (n) { $('categoria-error').textContent = `Tiene ${n} ${n === 1 ? 'producto' : 'productos'}. Muévelos a otra categoría o bórralos primero. Si solo quieres esconderla, apaga «Mostrar en la tienda».`; return; }
+  if (categorias.length === 1) { $('categoria-error').textContent = 'Tiene que quedar al menos una categoría.'; return; }
+  if (!confirm(`¿Borrar la categoría «${c.nombre}»?`)) return;
+  try {
+    await api.borrarCategoria(c.id);
+    categorias = categorias.filter((x) => x.id !== c.id);
+    llenarSelects(); pintarCategoriasAdmin();
+    mostrar('vista-tienda');
+    aviso('Categoría borrada.');
+  } catch (fallo) {
+    console.error(fallo);
+    $('categoria-error').textContent = fallo?.code === '23503' ? 'Todavía tiene productos: muévelos primero.' : 'No se pudo borrar.';
+  }
+});
+
+// ----- Temporadas -----
+let temporadaEditando = null;
+let marcadosTemporada = new Set();
+
+function pintarTemporadasAdmin() {
+  $('lista-temporadas').innerHTML = temporadas.map((t) => `
+    <li class="${t.visible ? '' : 'apagado'}" data-id="${t.id}">
+      <span class="ls-emoji" aria-hidden="true">${esc(t.emoji || '✨')}</span>
+      <div class="ls-datos"><strong>${esc(t.nombre)}</strong><small>${contarEnTemporada(t.id)} productos · ${t.visible ? 'visible' : 'oculta'}</small></div>
+      <div class="ls-acciones">
+        <button type="button" class="mini" data-visible-temp aria-pressed="${t.visible}">${t.visible ? 'Visible' : 'Oculta'}</button>
+        <button type="button" class="boton boton-claro boton-chico" data-editar-temp>Editar</button>
+      </div>
+    </li>`).join('') || '<li class="vacio">Todavía no hay temporadas. Toca «+ Nueva».</li>';
+}
+
+$('lista-temporadas').addEventListener('click', async (e) => {
+  const fila = e.target.closest('[data-id]');
+  if (!fila) return;
+  const t = temporadas.find((x) => String(x.id) === fila.dataset.id);
+  if (e.target.closest('[data-editar-temp]')) return abrirTemporada(t);
+  if (e.target.closest('[data-visible-temp]')) {
+    try {
+      await api.guardarTemporada({ visible: !t.visible }, t.id);
+      t.visible = !t.visible;
+      pintarTemporadasAdmin();
+      aviso(t.visible ? `${t.nombre} ya se ve en la tienda.` : `${t.nombre} quedó oculta.`);
+    } catch (fallo) { console.error(fallo); aviso('No se pudo guardar el cambio.'); }
+  }
+});
+
+function pintarProductosTemporada() {
+  const q = $('t-buscar').value.trim().toLowerCase();
+  const lista = productos.filter((p) => !q || (p.nombre + ' ' + p.codigo).toLowerCase().includes(q));
+  $('t-productos').innerHTML = lista.map((p) => `
+    <label class="fila-marcar">
+      <input type="checkbox" value="${p.id}" ${marcadosTemporada.has(p.id) ? 'checked' : ''}>
+      <img src="${esc(p.fotos?.[0] || FOTO_VACIA)}" alt="" loading="lazy">
+      <span><strong>${esc(p.nombre)}</strong><small>${esc(p.codigo)} · ${esc(p.categoria || '')}</small></span>
+    </label>`).join('') || '<p class="ayuda">No hay productos con ese nombre.</p>';
+}
+$('t-buscar').addEventListener('input', pintarProductosTemporada);
+$('t-productos').addEventListener('change', (e) => {
+  const c = e.target.closest('input[type="checkbox"]');
+  if (!c) return;
+  const id = Number(c.value);
+  if (c.checked) marcadosTemporada.add(id); else marcadosTemporada.delete(id);
+});
+
+function abrirTemporada(t = null) {
+  temporadaEditando = t;
+  $('temporada-titulo-form').textContent = t ? 'Editar temporada' : 'Nueva temporada';
+  $('t-emoji').value = t?.emoji || '';
+  $('t-nombre').value = t?.nombre || '';
+  $('t-descripcion').value = t?.descripcion || '';
+  $('t-visible').checked = t ? t.visible : true;
+  $('t-buscar').value = '';
+  marcadosTemporada = new Set(t ? productos.filter((p) => (p.temporada_ids || []).includes(t.id)).map((p) => p.id) : []);
+  pintarProductosTemporada();
+  $('borrar-temporada').classList.toggle('oculto', !t);
+  $('temporada-error').textContent = '';
+  mostrar('vista-temporada-form');
+}
+$('nueva-temporada').addEventListener('click', () => abrirTemporada());
+
+// Pone o quita la temporada en los productos que cambiaron
+async function aplicarTemporadaAProductos(temporadaId, debenTenerla) {
+  const cambios = [];
+  productos.forEach((p) => {
+    const ids = p.temporada_ids || [];
+    const tiene = ids.includes(temporadaId);
+    const debe = debenTenerla.has(p.id);
+    if (tiene === debe) return;
+    const nuevos = debe ? [...ids, temporadaId] : ids.filter((x) => x !== temporadaId);
+    cambios.push(api.cambiar(p.id, { temporada_ids: nuevos }).then(() => { p.temporada_ids = nuevos; }));
+  });
+  await Promise.all(cambios);
+}
+
+$('form-temporada').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const error = $('temporada-error');
+  const datos = {
+    nombre: $('t-nombre').value.trim(),
+    emoji: $('t-emoji').value.trim() || '✨',
+    descripcion: $('t-descripcion').value.trim(),
+    visible: $('t-visible').checked,
+  };
+  if (!datos.nombre) return (error.textContent = 'Falta el nombre.');
+  const slug = slugDe(datos.nombre);
+  if (temporadas.some((t) => t !== temporadaEditando && t.slug === slug)) return (error.textContent = 'Ya hay una temporada con ese nombre.');
+  if (!temporadaEditando || temporadaEditando.slug !== slug) datos.slug = slug;
+  if (!temporadaEditando) datos.orden = Math.max(0, ...temporadas.map((t) => t.orden || 0)) + 10;
+  error.textContent = '';
+  const boton = $('guardar-temporada');
+  boton.disabled = true; boton.textContent = 'Guardando…';
+  try {
+    const guardada = await api.guardarTemporada(datos, temporadaEditando?.id);
+    if (temporadaEditando) Object.assign(temporadaEditando, guardada); else temporadas.push(guardada);
+    boton.textContent = 'Actualizando productos…';
+    await aplicarTemporadaAProductos(guardada.id, marcadosTemporada);
+    pintarTemporadasAdmin(); pintarLista();
+    mostrar('vista-tienda');
+    aviso(temporadaEditando ? 'Temporada actualizada.' : `Temporada «${guardada.nombre}» creada.`);
+  } catch (fallo) {
+    console.error(fallo);
+    error.textContent = fallo?.code === '23505' ? 'Ya hay una temporada con ese nombre.' : 'No se pudo guardar. Revisa tu conexión e inténtalo de nuevo.';
+  } finally {
+    boton.disabled = false; boton.textContent = 'Guardar temporada';
+  }
+});
+
+$('borrar-temporada').addEventListener('click', async () => {
+  const t = temporadaEditando;
+  if (!t || !confirm(`¿Borrar la temporada «${t.nombre}»? Los productos no se borran: solo salen de este apartado. Si la vas a usar el próximo año, mejor apágala.`)) return;
+  try {
+    await aplicarTemporadaAProductos(t.id, new Set());
+    await api.borrarTemporada(t.id);
+    temporadas = temporadas.filter((x) => x.id !== t.id);
+    pintarTemporadasAdmin(); pintarLista();
+    mostrar('vista-tienda');
+    aviso('Temporada borrada.');
+  } catch (fallo) { console.error(fallo); $('temporada-error').textContent = 'No se pudo borrar.'; }
 });
 
 arrancar().catch((fallo) => {

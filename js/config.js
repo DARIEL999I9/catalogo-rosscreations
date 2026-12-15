@@ -20,9 +20,10 @@ export const INSTAGRAM_USUARIO = '@ross_.creations';
 // Logo original (se usa si en el panel no se ha subido otro)
 export const LOGO_ORIGINAL = 'img/logo-512.webp';
 
-// Categorías principales: la parte de la dirección (?c=flores) y el nombre en la base de datos.
+// Categorías principales de respaldo. Las reales se crean y editan desde el panel (Tienda → Categorías);
+// estas solo se usan la primera vez, mientras carga la lista de Supabase.
 export const CATEGORIAS = [
-  { slug: 'flores', nombre: 'Flores', prefijo: 'FL', texto: 'Arreglos, ramos y cajas' },
-  { slug: 'detalles', nombre: 'Detalles', prefijo: 'DE', texto: 'Bandejas y regalos personalizados' },
-  { slug: 'accesorios', nombre: 'Accesorios', prefijo: 'AC', texto: 'Cadenas, pulseras y más' },
+  { slug: 'flores', nombre: 'Flores', prefijo: 'FL', texto: 'Arreglos, ramos y cajas', emoji: '🌹', visible: true },
+  { slug: 'detalles', nombre: 'Detalles', prefijo: 'DE', texto: 'Bandejas y regalos personalizados', emoji: '🎁', visible: true },
+  { slug: 'accesorios', nombre: 'Accesorios', prefijo: 'AC', texto: 'Cadenas, pulseras y más', emoji: '💎', visible: true },
 ];

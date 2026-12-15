@@ -151,3 +151,34 @@ input[type='color'] { padding: 0.25rem; height: 48px; cursor: pointer; }
 .fila-dia > span { display: none; }
 .fila-dia input[type='time'] { width: 100%; min-height: 42px; }
 .fila-dia.cerrado input[type='time'] { display: none; }
+
+/* ----- Categorías y temporadas ----- */
+.pestanas { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.titulo-con-boton { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; }
+.titulo-con-boton h2 { margin: 0; }
+.lista-simple { list-style: none; margin: 0.75rem 0 0; padding: 0; display: grid; gap: 0.5rem; }
+.lista-simple li { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 0.6rem; padding: 0.55rem 0.6rem; border: 1px solid var(--borde-suave); border-radius: 14px; background: var(--fondo); }
+.lista-simple li.apagado { opacity: 0.55; }
+.ls-emoji { font-size: 1.6rem; width: 2.2rem; text-align: center; }
+.ls-datos { display: grid; min-width: 0; }
+.ls-datos small { color: var(--texto-suave); }
+.ls-acciones { display: flex; align-items: center; gap: 0.3rem; }
+.ls-acciones > button:not(.boton):not(.mini) { width: 36px; height: 36px; border-radius: 10px; border: 1px solid var(--borde); background: var(--blanco); font-weight: 800; cursor: pointer; color: var(--texto); }
+.ls-acciones > button:disabled { opacity: 0.3; cursor: default; }
+.columnas-emoji { grid-template-columns: 5.5rem 1fr; }
+.columnas-emoji #c-emoji, .columnas-emoji #t-emoji { text-align: center; font-size: 1.4rem; }
+
+.selector-temporadas { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.chip-marcar { position: relative; cursor: pointer; }
+.chip-marcar input { position: absolute; opacity: 0; pointer-events: none; }
+.chip-marcar span { display: inline-flex; align-items: center; min-height: 40px; padding: 0 0.9rem; border-radius: 999px; border: 1px solid var(--borde); background: var(--blanco); font-weight: 700; font-size: 0.9rem; }
+.chip-marcar input:checked + span { background: var(--negro); color: var(--blanco); border-color: var(--negro); }
+.chip-marcar input:focus-visible + span { outline: 3px solid var(--rosa); outline-offset: 2px; }
+
+.lista-marcar { display: grid; gap: 0.35rem; max-height: 340px; overflow-y: auto; margin-top: 0.5rem; padding: 0.2rem; border: 1px solid var(--borde-suave); border-radius: 14px; }
+.fila-marcar { display: grid; grid-template-columns: auto 44px 1fr; align-items: center; gap: 0.6rem; padding: 0.35rem 0.5rem; border-radius: 10px; cursor: pointer; }
+.fila-marcar:has(input:checked) { background: var(--rosa-suave); }
+.fila-marcar input { width: 22px; height: 22px; accent-color: var(--negro); }
+.fila-marcar img { width: 44px; height: 44px; border-radius: 8px; object-fit: cover; }
+.fila-marcar span { display: grid; min-width: 0; font-size: 0.9rem; }
+.fila-marcar small { color: var(--texto-suave); }

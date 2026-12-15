@@ -23,7 +23,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Great+Vibes&family=Nunito+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/estilos.css?v=f598481c">
+  <link rel="stylesheet" href="css/estilos.css?v=fd171475">
 </head>
 <body>
   <main>
@@ -52,6 +52,13 @@
       </div>
     </section>
 
+    <section class="seccion" id="seccion-temporadas" hidden>
+      <div class="contenedor">
+        <div class="seccion-titulo"><h2>Temporadas</h2><a id="ver-temporadas" href="temporada.html">Ver todas →</a></div>
+        <div class="temporadas-lista temporadas-portada" id="temporadas"></div>
+      </div>
+    </section>
+
     <section class="seccion">
       <div class="contenedor" id="lookbook"></div>
     </section>
@@ -69,13 +76,13 @@
   </main>
 
   <script type="module">
-    import { NOMBRE_TIENDA, FRASE_TIENDA, WHATSAPP, CATEGORIAS, INSTAGRAM } from './js/config.js?v=f598481c';
-    import { obtenerProductos, obtenerResenas, obtenerLooks, sesionAdmin, esc, enlace, precio, logoGuardado, ajustesGuardados } from './js/datos.js?v=f598481c';
-    import { pintarResenas } from './js/resenas.js?v=f598481c';
-    import { montarMarco, pintarCuadricula, ICONO_WHATSAPP, ICONO_INSTAGRAM, mensajeError, revelar } from './js/comun.js?v=f598481c';
-    import { mostrarEntrada } from './js/entrada.js?v=f598481c';
-    import { pintarLookbook } from './js/lookbook.js?v=f598481c';
-    import { iniciarPetalos, resolverEfecto } from './js/petalos.js?v=f598481c';
+    import { NOMBRE_TIENDA, FRASE_TIENDA, WHATSAPP, INSTAGRAM } from './js/config.js?v=fd171475';
+    import { obtenerProductos, obtenerResenas, obtenerLooks, obtenerTemporadas, temporadasConProductos, categoriasGuardadas, sesionAdmin, esc, enlace, precio, logoGuardado, ajustesGuardados } from './js/datos.js?v=fd171475';
+    import { pintarResenas } from './js/resenas.js?v=fd171475';
+    import { montarMarco, pintarCuadricula, ICONO_WHATSAPP, ICONO_INSTAGRAM, mensajeError, revelar } from './js/comun.js?v=fd171475';
+    import { mostrarEntrada } from './js/entrada.js?v=fd171475';
+    import { pintarLookbook } from './js/lookbook.js?v=fd171475';
+    import { iniciarPetalos, resolverEfecto } from './js/petalos.js?v=fd171475';
 
     mostrarEntrada({ forzar: new URLSearchParams(location.search).has('entrada') });
     document.querySelector('.marca-logo').src = logoGuardado();
@@ -101,17 +108,24 @@
     ig.href = INSTAGRAM;
     ig.insertAdjacentHTML('afterbegin', ICONO_INSTAGRAM);
 
-    document.getElementById('categorias').innerHTML = CATEGORIAS.map((c) => `
-      <a class="tarjeta-categoria" data-revelar href="${enlace('categoria.html?c=' + c.slug)}">
-        <div><strong>${esc(c.nombre)}</strong><span>${esc(c.texto)}</span></div>
-        <span class="flecha" aria-hidden="true">→</span>
-      </a>`).join('');
-    revelar();
+    // Tarjetas de categorías: las últimas conocidas y, si cambian en Supabase, se vuelven a pintar
+    const pintarCategorias = (lista) => {
+      document.getElementById('categorias').innerHTML = lista.filter((c) => c.visible !== false).map((c) => `
+        <a class="tarjeta-categoria" data-revelar href="${enlace('categoria.html?c=' + c.slug)}">
+          <div><strong>${esc(c.nombre)}</strong><span>${esc(c.texto || '')}</span></div>
+          <span class="flecha" aria-hidden="true">→</span>
+        </a>`).join('');
+      revelar();
+    };
+    pintarCategorias(categoriasGuardadas());
+    document.addEventListener('categorias', (e) => pintarCategorias(e.detail));
+    document.getElementById('ver-temporadas').href = enlace('temporada.html');
 
     const caja = document.getElementById('destacados');
     try {
-      const [productos, admin, resenas, looks] = await Promise.all([
+      const [productos, admin, resenas, looks, temporadas] = await Promise.all([
         obtenerProductos(), sesionAdmin().catch(() => null), obtenerResenas().catch(() => []), obtenerLooks().catch(() => []),
+        obtenerTemporadas().catch(() => []),
       ]);
       const disponibles = productos.filter((p) => p.disponible);
       let lista = disponibles.filter((p) => p.destacado);
@@ -120,10 +134,27 @@
       const mapa = new Map(disponibles.map((p) => [p.codigo, p]));
       pintarLookbook(document.getElementById('lookbook'), mapa, looks);
       pintarResenas(document.getElementById('resenas'), resenas, mapa);
+      pintarTemporadas(temporadasConProductos(temporadas, disponibles));
       revelar();
       armarCarrusel(lista.filter((p) => p.fotos?.length).slice(0, 5));
     } catch (e) {
       mensajeError(caja, e);
+    }
+
+    // ---------- Temporadas ----------
+    function pintarTemporadas(activas) {
+      if (!activas.length) return;
+      document.getElementById('seccion-temporadas').hidden = false;
+      document.getElementById('temporadas').innerHTML = activas.map((t) => {
+        const fotos = t.productos.filter((p) => p.fotos?.[0]).slice(0, 3);
+        return `<a class="tarjeta-temporada" data-revelar href="${enlace('temporada.html?t=' + encodeURIComponent(t.slug))}">
+          <div class="tt-fotos">${fotos.map((p) => `<img src="${esc(p.fotos[0])}" alt="" loading="lazy">`).join('')}</div>
+          <div class="tt-texto">
+            <strong><span aria-hidden="true">${esc(t.emoji)}</span> ${esc(t.nombre)}</strong>
+            <span>${t.productos.length} ${t.productos.length === 1 ? 'producto' : 'productos'} · Ver todo →</span>
+          </div>
+        </a>`;
+      }).join('');
     }
 
     // ---------- Carrusel ----------

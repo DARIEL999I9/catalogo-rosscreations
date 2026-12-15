@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="Regalos y detalles de temporada: San Valentín, Navidad y más. Pide por WhatsApp.">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="ROSS CREATIONS">
+  <meta property="og:title" content="Temporadas · ROSS CREATIONS">
+  <meta property="og:description" content="Regalos y detalles de temporada: San Valentín, Navidad y más. Pide por WhatsApp.">
+  <meta property="og:url" content="https://darielross.github.io/ross-creations/temporada.html">
+  <meta property="og:image" content="https://darielross.github.io/ross-creations/img/compartir.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Logo de ROSS CREATIONS: Creamos para ti">
+  <meta property="og:locale" content="es_DO">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:image" content="https://darielross.github.io/ross-creations/img/compartir.jpg">
+  <title>Temporadas · ROSS CREATIONS</title>
+  <meta name="theme-color" content="#FFF7FA">
+  <link rel="icon" href="img/logo-192.png" type="image/png">
+  <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Great+Vibes&family=Nunito+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/estilos.css?v=fd171475">
+</head>
+<body>
+  <main>
+    <section class="temporada-cabecera" id="cabecera">
+      <div class="contenedor">
+        <span class="look-sobre">Temporadas</span>
+        <h1 id="titulo">Temporadas</h1>
+        <p id="descripcion">Regalos especiales para cada fecha.</p>
+      </div>
+    </section>
+    <div class="contenedor">
+      <div class="fila-chips fila-temporadas" id="chips" role="group" aria-label="Temporadas"></div>
+      <div id="contenido"><p class="cargando">Cargando…</p></div>
+    </div>
+  </main>
+
+  <script type="module">
+    import { NOMBRE_TIENDA } from './js/config.js?v=fd171475';
+    import { obtenerProductos, obtenerTemporadas, obtenerCategoriasTienda, temporadasConProductos, sesionAdmin, esc, enlace } from './js/datos.js?v=fd171475';
+    import { montarMarco, pintarCuadricula, mensajeError, revelar } from './js/comun.js?v=fd171475';
+
+    montarMarco('temporadas');
+    const slug = new URLSearchParams(location.search).get('t');
+    const contenido = document.getElementById('contenido');
+    const chips = document.getElementById('chips');
+
+    try {
+      const [productos, temporadas, categorias, admin] = await Promise.all([
+        obtenerProductos(), obtenerTemporadas(), obtenerCategoriasTienda(), sesionAdmin().catch(() => null),
+      ]);
+      // Solo productos de categorías visibles
+      const nombres = new Set(categorias.filter((c) => c.visible !== false).map((c) => c.nombre));
+      const activas = temporadasConProductos(temporadas, productos.filter((p) => nombres.has(p.categoria)));
+      const actual = slug ? activas.find((t) => t.slug === slug) : null;
+
+      chips.innerHTML = activas.length > 1 || (slug && activas.length) ? [
+        `<a class="chip" href="${enlace('temporada.html')}" aria-pressed="${!actual}">Todas</a>`,
+        ...activas.map((t) => `<a class="chip" href="${enlace('temporada.html?t=' + encodeURIComponent(t.slug))}" aria-pressed="${actual?.id === t.id}">${esc(t.emoji)} ${esc(t.nombre)}</a>`),
+      ].join('') : '';
+
+      if (actual) {
+        // Una temporada: su cabecera y sus productos
+        document.title = `${actual.nombre} · ${NOMBRE_TIENDA}`;
+        document.getElementById('titulo').innerHTML = `<span class="temporada-emoji" aria-hidden="true">${esc(actual.emoji)}</span> ${esc(actual.nombre)}`;
+        document.getElementById('descripcion').textContent = actual.descripcion || '';
+        contenido.innerHTML = `<p class="conteo-temporada">${actual.productos.length} ${actual.productos.length === 1 ? 'producto' : 'productos'}</p><div class="cuadricula" id="lista"></div>`;
+        pintarCuadricula(document.getElementById('lista'), actual.productos, !!admin);
+      } else if (activas.length) {
+        // Todas las temporadas: una tarjeta por cada una
+        document.title = `Temporadas · ${NOMBRE_TIENDA}`;
+        if (slug) document.getElementById('descripcion').textContent = 'Esa temporada ya no está disponible. Mira las que tenemos ahora:';
+        contenido.innerHTML = `<div class="temporadas-lista">${activas.map(htmlTarjetaTemporada).join('')}</div>`;
+        revelar(contenido);
+      } else {
+        contenido.innerHTML = '<p class="vacio">Por ahora no hay productos de temporada. ¡Vuelve pronto!</p>';
+      }
+    } catch (e) {
+      mensajeError(contenido, e);
+    }
+
+    function htmlTarjetaTemporada(t) {
+      const fotos = t.productos.filter((p) => p.fotos?.[0]).slice(0, 3);
+      return `<a class="tarjeta-temporada" data-revelar href="${enlace('temporada.html?t=' + encodeURIComponent(t.slug))}">
+        <div class="tt-fotos">${fotos.map((p) => `<img src="${esc(p.fotos[0])}" alt="" loading="lazy">`).join('')}</div>
+        <div class="tt-texto">
+          <strong><span aria-hidden="true">${esc(t.emoji)}</span> ${esc(t.nombre)}</strong>
+          <span>${t.productos.length} ${t.productos.length === 1 ? 'producto' : 'productos'} · Ver todo →</span>
+        </div>
+      </a>`;
+    }
+  </script>
+</body>
+</html>

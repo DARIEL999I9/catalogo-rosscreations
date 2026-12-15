@@ -11,8 +11,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Great+Vibes&family=Nunito+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/estilos.css?v=f598481c">
-  <link rel="stylesheet" href="css/admin.css?v=f598481c">
+  <link rel="stylesheet" href="css/estilos.css?v=fd171475">
+  <link rel="stylesheet" href="css/admin.css?v=fd171475">
 </head>
 <body class="admin">
   <header class="admin-encabezado">
@@ -185,8 +185,87 @@
       </form>
     </section>
 
+    <!-- Categoría: formulario -->
+    <section id="vista-categoria-form" class="oculto">
+      <div class="panel-titulo">
+        <button type="button" class="volver" data-volver-tienda aria-label="Volver a Tienda">←</button>
+        <h1 id="categoria-titulo-form">Nueva categoría</h1>
+      </div>
+      <form id="form-categoria" class="tarjeta-form" novalidate>
+        <div class="dos-columnas columnas-emoji">
+          <div class="campo">
+            <label for="c-emoji">Emoji</label>
+            <input id="c-emoji" maxlength="8" placeholder="🧸">
+          </div>
+          <div class="campo">
+            <label for="c-nombre">Nombre</label>
+            <input id="c-nombre" maxlength="30" placeholder="Ej.: Peluches" required>
+          </div>
+        </div>
+        <div class="campo">
+          <label for="c-texto">Frase corta</label>
+          <input id="c-texto" maxlength="60" placeholder="Ej.: Peluches y globos para regalar">
+        </div>
+        <div class="campo">
+          <label for="c-prefijo">Letras para los códigos</label>
+          <input id="c-prefijo" maxlength="3" placeholder="PE" autocapitalize="characters">
+          <span class="ayuda">2 o 3 letras. Los productos quedarán como PE-001, PE-002…</span>
+        </div>
+        <label class="interruptor"><input type="checkbox" id="c-visible" checked><span>Mostrar en la tienda</span></label>
+        <p class="error" id="categoria-error" role="alert"></p>
+        <button class="boton boton-ancho" type="submit" id="guardar-categoria">Guardar categoría</button>
+        <button class="boton boton-peligro boton-ancho oculto" type="button" id="borrar-categoria">Borrar categoría</button>
+      </form>
+    </section>
+
+    <!-- Temporada: formulario -->
+    <section id="vista-temporada-form" class="oculto">
+      <div class="panel-titulo">
+        <button type="button" class="volver" data-volver-tienda aria-label="Volver a Tienda">←</button>
+        <h1 id="temporada-titulo-form">Nueva temporada</h1>
+      </div>
+      <form id="form-temporada" class="tarjeta-form" novalidate>
+        <div class="dos-columnas columnas-emoji">
+          <div class="campo">
+            <label for="t-emoji">Emoji</label>
+            <input id="t-emoji" maxlength="8" placeholder="💘">
+          </div>
+          <div class="campo">
+            <label for="t-nombre">Nombre</label>
+            <input id="t-nombre" maxlength="40" placeholder="Ej.: San Valentín" required>
+          </div>
+        </div>
+        <div class="campo">
+          <label for="t-descripcion">Descripción</label>
+          <input id="t-descripcion" maxlength="140" placeholder="Ej.: Rosas, detalles y sorpresas para tu persona favorita.">
+        </div>
+        <label class="interruptor"><input type="checkbox" id="t-visible" checked><span>Mostrar en la tienda</span></label>
+        <span class="ayuda">Apágala cuando pase la fecha: los productos no se borran y la puedes volver a prender el próximo año.</span>
+        <div class="campo" style="margin-top:1rem">
+          <label>Productos de esta temporada</label>
+          <input class="buscador" id="t-buscar" type="search" placeholder="Buscar producto" aria-label="Buscar producto">
+          <div class="lista-marcar" id="t-productos"></div>
+        </div>
+        <p class="error" id="temporada-error" role="alert"></p>
+        <button class="boton boton-ancho" type="submit" id="guardar-temporada">Guardar temporada</button>
+        <button class="boton boton-peligro boton-ancho oculto" type="button" id="borrar-temporada">Borrar temporada</button>
+      </form>
+    </section>
+
     <!-- Ajustes de la tienda: logo y franja -->
     <section id="vista-tienda" class="oculto">
+      <div class="tarjeta-form">
+        <div class="titulo-con-boton"><h2>Categorías</h2><button type="button" class="boton boton-chico" id="nueva-categoria">+ Nueva</button></div>
+        <p class="ayuda">Los apartados principales de la tienda (Flores, Detalles, Accesorios…). Cada producto va en una.</p>
+        <ul class="lista-simple" id="lista-categorias"></ul>
+      </div>
+
+      <div class="tarjeta-form">
+        <div class="titulo-con-boton"><h2>Temporadas</h2><button type="button" class="boton boton-chico" id="nueva-temporada">+ Nueva</button></div>
+        <p class="ayuda">Apartados especiales como San Valentín o Navidad. Los productos siguen en su categoría y además salen aquí. Marca en cada producto a qué temporadas pertenece.</p>
+        <ul class="lista-simple" id="lista-temporadas"></ul>
+      </div>
+
       <div class="tarjeta-form">
         <h2>Logo</h2>
         <div class="logo-editor">
@@ -342,8 +421,8 @@
           <input id="f-nombre" required maxlength="120" placeholder="Ej.: Ramo de 12 rosas rojas">
         </div>
         <div class="campo">
-          <label for="f-sub">Subcategoría</label>
-          <select id="f-sub" required></select>
+          <label for="f-categoria">Categoría</label>
+          <select id="f-categoria" required></select>
         </div>
         <div class="dos-columnas">
           <div class="campo">
@@ -358,6 +437,11 @@
         <div class="campo">
           <label for="f-descripcion">Descripción</label>
           <textarea id="f-descripcion" maxlength="600" placeholder="Una o dos frases: materiales, tamaño, qué incluye"></textarea>
+        </div>
+        <div class="campo">
+          <label>Temporadas <span class="ayuda">(opcional)</span></label>
+          <div class="selector-temporadas" id="f-temporadas"></div>
+          <span class="ayuda">Además de su categoría, el producto saldrá en el apartado de cada temporada que marques.</span>
         </div>
         <div class="campo">
           <label for="f-etiqueta">Etiqueta</label>
@@ -385,6 +469,6 @@
 
   <div class="aviso" id="aviso" role="status" aria-live="polite"></div>
 
-  <script type="module" src="js/admin.js?v=f598481c"></script>
+  <script type="module" src="js/admin.js?v=fd171475"></script>
 </body>
 </html>
