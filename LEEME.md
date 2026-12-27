@@ -23,14 +23,14 @@ Todo eso está en `js/config.js`.
 
 1. Crea un repositorio en GitHub (por ejemplo, `tienda`) y sube todo el contenido de esta carpeta.
 2. En el repositorio entra a **Settings → Pages**. En *Source* elige **Deploy from a branch**, luego la rama `main` y la carpeta `/ (root)`, y guarda.
-3. Al minuto la web queda en `https://TU-USUARIO.github.io/tienda/`.
+3. Al minuto la web queda en `https://catalogo-rosscreations.pages.dev/`.
 
 ## Después de publicar: avisarle a Supabase la dirección
 
 En Supabase entra a **Authentication → URL Configuration**:
 
-- **Site URL:** `https://TU-USUARIO.github.io/tienda/admin.html`
-- **Redirect URLs:** agrega `https://TU-USUARIO.github.io/tienda/admin.html`
+- **Site URL:** `https://catalogo-rosscreations.pages.dev/admin.html`
+- **Redirect URLs:** agrega `https://catalogo-rosscreations.pages.dev/admin.html`
 
 Sin esto, el correo de invitación y el de "¿Olvidaste tu clave?" llevarían a una dirección equivocada.
 
