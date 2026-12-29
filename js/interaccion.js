@@ -1,8 +1,8 @@
 // Interactividad de la tienda: animaciones, lista de pedido, vista rápida y visor de fotos.
-import { WHATSAPP, INSTAGRAM } from './config.js?v=1332b762';
-import { esc, precio, precioDe, enlace, FOTO_VACIA, logoGuardado, ajustesGuardados } from './datos.js?v=1332b762';
-import { abrirAsistente } from './asistente.js?v=1332b762';
-import { estadoTienda, htmlAviso } from './horario.js?v=1332b762';
+import { WHATSAPP, INSTAGRAM } from './config.js?v=8fa3c9f6';
+import { esc, precio, precioDe, enlace, FOTO_VACIA, logoGuardado, ajustesGuardados } from './datos.js?v=8fa3c9f6';
+import { abrirAsistente } from './asistente.js?v=8fa3c9f6';
+import { estadoTienda, htmlAviso } from './horario.js?v=8fa3c9f6';
 
 const MOVIMIENTO_REDUCIDO = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -361,7 +361,7 @@ function montarPedido() {
     </button>
     <button type="button" class="flotante flotante-asistente" id="boton-asistente" aria-label="Asistente de regalos: te ayudo a elegir">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M12 7.8l.9 1.8 2 .3-1.4 1.4.3 2-1.8-.9-1.8.9.3-2-1.4-1.4 2-.3z" fill="currentColor"/></svg>
-      <span class="asistente-globo" aria-hidden="true">¿Te ayudo a elegir? 🎁</span>
+      <span class="asistente-nombre" aria-hidden="true">Rosi</span>
     </button>
     <a class="flotante flotante-whatsapp" href="https://wa.me/${WHATSAPP}" target="_blank" rel="noopener" aria-label="Escríbenos por WhatsApp">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1-.7.8-.8 1-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.3-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.7a2.7 2.7 0 0 0 1.8-1.3 2.2 2.2 0 0 0 .1-1.3c0-.1-.2-.2-.4-.3z"/></svg>
@@ -372,19 +372,59 @@ function montarPedido() {
   document.body.append(flotantes);
   const boton = flotantes.querySelector('#boton-pedido');
   boton.addEventListener('click', () => { pintarPedido(); abrirHoja(hojaPedido); });
-  flotantes.querySelector('#boton-asistente').addEventListener('click', () => abrirAsistente());
-  // el globito «¿Te ayudo a elegir?» aparece una vez por visita
-  try {
-    if (!sessionStorage.getItem('ross-asistente-visto')) {
-      sessionStorage.setItem('ross-asistente-visto', '1');
-      setTimeout(() => flotantes.querySelector('.flotante-asistente').classList.add('saluda'), 2500);
-      setTimeout(() => flotantes.querySelector('.flotante-asistente').classList.remove('saluda'), 9000);
-    }
-  } catch { /* sin almacenamiento */ }
+  flotantes.querySelector('#boton-asistente').addEventListener('click', () => { cerrarBienvenida(); abrirAsistente(); });
+  programarBienvenida(flotantes);
   actualizarBoton();
 
   // Si el pedido cambia en otra pestaña
   window.addEventListener('storage', (e) => { if (e.key === CLAVE) { pedidoEnMemoria = leerPedido(); actualizarBoton(); } });
+}
+
+// =============================================================
+// Bienvenida de Rosi: tarjetita que se abre sola al entrar (una vez al día)
+// =============================================================
+const CLAVE_ROSI = 'ross-rosi-bienvenida';
+let tarjetaRosi;
+function programarBienvenida(flotantes) {
+  let ultima = 0;
+  try { ultima = Number(localStorage.getItem(CLAVE_ROSI)) || 0; } catch { /* sin almacenamiento */ }
+  if (Date.now() - ultima < 24 * 3600 * 1000) return;
+  if (location.pathname.endsWith('admin.html')) return;
+  const mostrar = () => {
+    if (document.querySelector('.entrada') || document.querySelector('dialog.hoja[open]')) return setTimeout(mostrar, 1200);
+    tarjetaRosi = document.createElement('div');
+    tarjetaRosi.className = 'rosi-bienvenida';
+    tarjetaRosi.setAttribute('role', 'dialog');
+    tarjetaRosi.setAttribute('aria-label', 'Conoce a Rosi, la asistente de regalos');
+    tarjetaRosi.innerHTML = `
+      <button type="button" class="rosi-cerrar" aria-label="Cerrar">✕</button>
+      <div class="rosi-cabeza"><span class="rosi-avatar" aria-hidden="true">🌸</span>
+        <div><strong>¡Hola! Soy Rosi</strong><small>tu asistente de regalos</small></div></div>
+      <p>Dime tu presupuesto o para quién es el regalo y te muestro opciones que te van a encantar ✨</p>
+      <div class="rosi-ejemplos">
+        <button type="button" data-preguntar="Regalo con RD$ 3,000">Regalo con RD$ 3,000</button>
+        <button type="button" data-preguntar="Regalo para mi novia 💕">Para mi novia 💕</button>
+        <button type="button" data-preguntar="Algo para mamá 🌸">Para mamá 🌸</button>
+      </div>
+      <button type="button" class="boton boton-ancho rosi-hablar">💬 Hablar con Rosi</button>`;
+    flotantes.prepend(tarjetaRosi);
+    requestAnimationFrame(() => tarjetaRosi.classList.add('visible'));
+    try { localStorage.setItem(CLAVE_ROSI, String(Date.now())); } catch { /* sin almacenamiento */ }
+    tarjetaRosi.addEventListener('click', (e) => {
+      if (e.target.closest('.rosi-cerrar')) return cerrarBienvenida();
+      const pregunta = e.target.closest('[data-preguntar]');
+      if (pregunta) { cerrarBienvenida(); abrirAsistente(pregunta.dataset.preguntar); return; }
+      if (e.target.closest('.rosi-hablar')) { cerrarBienvenida(); abrirAsistente(); }
+    });
+    setTimeout(cerrarBienvenida, 20000);                   // se recoge sola si no la tocan
+  };
+  setTimeout(mostrar, 2500);
+}
+function cerrarBienvenida() {
+  if (!tarjetaRosi) return;
+  const t = tarjetaRosi; tarjetaRosi = null;
+  t.classList.remove('visible');
+  setTimeout(() => t.remove(), 350);
 }
 
 // =============================================================

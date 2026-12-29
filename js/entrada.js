@@ -1,7 +1,7 @@
 // Animación de entrada con el logo. Se ve una vez por visita (y se puede saltar tocando).
-import { NOMBRE_TIENDA, FRASE_TIENDA } from './config.js?v=1332b762';
-import { esc, logoGuardado, ajustesGuardados } from './datos.js?v=1332b762';
-import { iniciarPetalos, resolverEfecto } from './petalos.js?v=1332b762';
+import { NOMBRE_TIENDA, FRASE_TIENDA } from './config.js?v=8fa3c9f6';
+import { esc, logoGuardado, ajustesGuardados } from './datos.js?v=8fa3c9f6';
+import { iniciarPetalos, resolverEfecto } from './petalos.js?v=8fa3c9f6';
 
 const CLAVE = 'ross-entrada-vista';
 

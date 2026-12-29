@@ -1,8 +1,8 @@
 // Asistente de regalos de ROSS CREATIONS: entiende presupuesto, para quién es, la ocasión y el tipo de producto,
 // y responde con productos reales de la tienda (y combinaciones que caben en el presupuesto). Sin IA externa: gratis.
-import { obtenerProductos, esc, precio, precioDe, enlace, FOTO_VACIA } from './datos.js?v=1332b762';
-import { WHATSAPP } from './config.js?v=1332b762';
-import { crearHoja, abrirHoja, agregarAlPedido, abrirVistaRapida, aviso, registrarProductos } from './interaccion.js?v=1332b762';
+import { obtenerProductos, esc, precio, precioDe, enlace, FOTO_VACIA } from './datos.js?v=8fa3c9f6';
+import { WHATSAPP } from './config.js?v=8fa3c9f6';
+import { crearHoja, abrirHoja, agregarAlPedido, abrirVistaRapida, aviso, registrarProductos } from './interaccion.js?v=8fa3c9f6';
 
 // ---------------- texto
 const normal = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
@@ -443,9 +443,10 @@ function montar() {
   cargar().catch(() => {});
 }
 
-export function abrirAsistente() {
+export function abrirAsistente(pregunta = '') {
   if (!hoja) montar();
   abrirHoja(hoja);
+  if (pregunta) setTimeout(() => enviar(pregunta), 250);
 }
 
 // para probar desde la consola o pruebas automáticas

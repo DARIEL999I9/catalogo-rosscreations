@@ -733,3 +733,28 @@ dialog.hoja-asistente .hoja-cuerpo { display: flex; flex-direction: column; heig
 .asis-escribe i { width: 8px; height: 8px; border-radius: 50%; background: var(--texto-suave); animation: asis-punto 1s infinite; }
 .asis-escribe i:nth-child(2) { animation-delay: 0.15s; } .asis-escribe i:nth-child(3) { animation-delay: 0.3s; }
 @keyframes asis-punto { 50% { transform: translateY(-4px); opacity: 0.5; } }
+
+/* ----- Rosi: nombre bajo el botón y tarjeta de bienvenida ----- */
+.asistente-nombre {
+  position: absolute; left: 50%; bottom: -9px; transform: translateX(-50%); padding: 1px 7px; border-radius: 999px;
+  background: var(--blanco); color: #C2306F; font: 800 0.62rem var(--fuente-texto); box-shadow: 0 2px 6px rgba(20, 16, 22, 0.18); pointer-events: none;
+}
+.rosi-bienvenida {
+  position: relative; width: min(330px, calc(100vw - 2rem)); padding: 1rem; border-radius: 22px; background: var(--blanco);
+  box-shadow: 0 14px 40px rgba(20, 16, 22, 0.28); border: 1.5px solid var(--borde-suave);
+  opacity: 0; transform: translateY(16px) scale(0.96); transform-origin: bottom right; transition: opacity 0.35s, transform 0.35s cubic-bezier(.2, 1.4, .4, 1);
+}
+.rosi-bienvenida.visible { opacity: 1; transform: none; }
+.rosi-bienvenida::after {                                  /* piquito apuntando al botón de Rosi */
+  content: ''; position: absolute; right: 22px; bottom: -8px; width: 16px; height: 16px; background: var(--blanco);
+  border-right: 1.5px solid var(--borde-suave); border-bottom: 1.5px solid var(--borde-suave); transform: rotate(45deg);
+}
+.rosi-cabeza { display: flex; align-items: center; gap: 0.6rem; margin-bottom: 0.45rem; padding-right: 1.6rem; }
+.rosi-cabeza strong { display: block; font-family: var(--fuente-titulos); font-size: 1.1rem; }
+.rosi-cabeza small { color: var(--texto-suave); font-weight: 700; }
+.rosi-avatar { width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; font-size: 1.35rem; background: linear-gradient(135deg, #F78BB8, #E8559A); flex: none; }
+.rosi-bienvenida p { margin: 0 0 0.6rem; font-size: 0.93rem; line-height: 1.4; }
+.rosi-ejemplos { display: flex; flex-wrap: wrap; gap: 0.35rem; margin-bottom: 0.7rem; }
+.rosi-ejemplos button { min-height: 34px; padding: 0 0.7rem; border-radius: 999px; border: 1.5px solid var(--borde); background: var(--rosa-suave); font: 700 0.8rem var(--fuente-texto); color: var(--texto); cursor: pointer; }
+.rosi-cerrar { position: absolute; top: 0.55rem; right: 0.55rem; width: 32px; height: 32px; border-radius: 50%; border: 0; background: var(--rosa-suave); color: var(--texto); cursor: pointer; font-size: 0.85rem; }
+@media (prefers-reduced-motion: reduce) { .rosi-bienvenida { transition: opacity 0.2s; transform: none; } }
