@@ -1,8 +1,8 @@
 // Lookbook «Así se lucen»: fotos con modelo y puntos tocables sobre cada pieza.
 // Los looks se crean y editan desde el panel (pestaña «Lookbook»).
 // x / y de cada pieza = posición del punto en porcentaje de la foto.
-import { esc, precio } from './datos.js?v=fd171475';
-import { abrirVistaRapida } from './interaccion.js?v=fd171475';
+import { esc, precioDe } from './datos.js?v=ba90847a';
+import { abrirVistaRapida } from './interaccion.js?v=ba90847a';
 
 // productos: Map codigo -> producto (solo se muestran los puntos de piezas disponibles)
 export function pintarLookbook(contenedor, productos, looks = []) {
@@ -21,8 +21,8 @@ export function pintarLookbook(contenedor, productos, looks = []) {
           const lado = pz.x > 60 ? 'izquierda' : 'derecha';
           const arriba = pz.y > 80 ? ' arriba' : '';
           return `<button type="button" class="punto" style="left:${Number(pz.x)}%;top:${Number(pz.y)}%;--i:${i}"
-              data-codigo="${esc(p.codigo)}" aria-label="Ver ${esc(p.nombre)}, ${precio(p.precio)}">
-              <span class="punto-etiqueta ${lado}${arriba}">${esc(p.nombre)}<b>${precio(p.precio)}</b></span>
+              data-codigo="${esc(p.codigo)}" aria-label="Ver ${esc(p.nombre)}, ${esc(precioDe(p))}">
+              <span class="punto-etiqueta ${lado}${arriba}">${esc(p.nombre)}<b>${esc(precioDe(p))}</b></span>
             </button>`;
         }).join('')}
       </div>
@@ -35,7 +35,7 @@ export function pintarLookbook(contenedor, productos, looks = []) {
             const p = productos.get(codigo);
             return `<li><button type="button" data-codigo="${esc(p.codigo)}">
               <img src="${esc(p.fotos?.[0] || '')}" alt="" width="56" height="56" loading="lazy">
-              <span><strong>${esc(p.nombre)}</strong>${precio(p.precio)}</span><i aria-hidden="true">→</i>
+              <span><strong>${esc(p.nombre)}</strong>${esc(precioDe(p))}</span><i aria-hidden="true">→</i>
             </button></li>`;
           }).join('')}
         </ul>

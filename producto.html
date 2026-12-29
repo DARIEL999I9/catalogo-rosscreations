@@ -29,17 +29,17 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Great+Vibes&family=Nunito+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/estilos.css?v=fd171475">
+  <link rel="stylesheet" href="css/estilos.css?v=ba90847a">
 </head>
 <body>
   <main class="contenedor" id="contenido"><p class="cargando">Cargando…</p></main>
 
   <script type="module">
-    import { NOMBRE_TIENDA, WHATSAPP } from './js/config.js?v=fd171475';
-    import { obtenerProducto, obtenerCategoriasTienda, obtenerTemporadas, sesionAdmin, categoriaPorNombre, esc, precio, enlace, FOTO_VACIA, ajustesGuardados } from './js/datos.js?v=fd171475';
-    import { estadoTienda, htmlAviso } from './js/horario.js?v=fd171475';
-    import { montarMarco, ICONO_WHATSAPP } from './js/comun.js?v=fd171475';
-    import { agregarAlPedido, htmlTarjetaDedicatoria, conectarDedicatoria, enviarConEnvoltura } from './js/interaccion.js?v=fd171475';
+    import { NOMBRE_TIENDA, WHATSAPP } from './js/config.js?v=ba90847a';
+    import { obtenerProducto, obtenerCategoriasTienda, obtenerTemporadas, sesionAdmin, categoriaPorNombre, esc, precio, precioDe, enlace, FOTO_VACIA, ajustesGuardados } from './js/datos.js?v=ba90847a';
+    import { estadoTienda, htmlAviso } from './js/horario.js?v=ba90847a';
+    import { montarMarco, ICONO_WHATSAPP } from './js/comun.js?v=ba90847a';
+    import { agregarAlPedido, htmlTarjetaDedicatoria, conectarDedicatoria, enviarConEnvoltura } from './js/interaccion.js?v=ba90847a';
 
     const codigo = new URLSearchParams(location.search).get('c');
     const contenido = document.getElementById('contenido');
@@ -84,7 +84,8 @@
             <h1>${esc(producto.nombre)}</h1>
             ${susTemporadas.length ? `<div class="chips-temporada">${susTemporadas.map((t) =>
               `<a class="chip-temporada" href="${enlace('temporada.html?t=' + encodeURIComponent(t.slug))}">${esc(t.emoji)} ${esc(t.nombre)}</a>`).join('')}</div>` : ''}
-            <div class="precio-grande">${precio(producto.precio)}</div>
+            <div class="precio-grande">${esc(precioDe(producto))}</div>
+            ${producto.modo_precio && producto.modo_precio !== 'fijo' ? '<p class="ayuda">El precio puede variar según la temporada y las flores disponibles. Te lo confirmamos por WhatsApp.</p>' : ''}
             ${producto.descripcion ? `<p class="descripcion">${esc(producto.descripcion)}</p>` : ''}
 
             ${!producto.disponible ? '<p class="no-disponible">Este producto está agotado por ahora. Escríbenos y te avisamos cuando vuelva.</p>' : ''}
@@ -110,7 +111,7 @@
       const campo = document.getElementById('personalizacion');
       const armarEnlace = () => {
         const urlProducto = location.href.split('#')[0].replace(/[?&]demo\b/, '');
-        let texto = `Hola, quiero pedir: ${producto.codigo} · ${producto.nombre} (${precio(producto.precio)})`;
+        let texto = `Hola, quiero pedir: ${producto.codigo} · ${producto.nombre} (${precioDe(producto)})`;
         if (campo && campo.value.trim()) texto += `\nPersonalización: ${campo.value.trim()}`;
         texto += `\n${urlProducto}`;
         pedir.href = `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(texto)}`;

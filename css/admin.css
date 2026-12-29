@@ -182,3 +182,64 @@ input[type='color'] { padding: 0.25rem; height: 48px; cursor: pointer; }
 .fila-marcar img { width: 44px; height: 44px; border-radius: 8px; object-fit: cover; }
 .fila-marcar span { display: grid; min-width: 0; font-size: 0.9rem; }
 .fila-marcar small { color: var(--texto-suave); }
+
+/* ----- Pestañas: 5, se deslizan si no caben ----- */
+.pestanas { display: flex; overflow-x: auto; scrollbar-width: none; }
+.pestanas::-webkit-scrollbar { display: none; }
+.pestanas button { flex: 1 0 auto; padding: 0 0.85rem; white-space: nowrap; }
+
+/* ----- Precios ----- */
+.intro-precios { margin: 0.25rem 0 1rem; }
+.tarjeta-ajuste { background: var(--blanco); border-radius: 18px; box-shadow: var(--sombra); margin-bottom: 1rem; overflow: hidden; }
+.tarjeta-ajuste summary { list-style: none; cursor: pointer; padding: 1rem 1.1rem; font-weight: 800; display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; min-height: 56px; }
+.tarjeta-ajuste summary::-webkit-details-marker { display: none; }
+.tarjeta-ajuste summary::after { content: '▾'; transition: transform 0.2s; }
+.tarjeta-ajuste[open] summary::after { transform: rotate(180deg); }
+.ajuste-cuerpo { padding: 0 1.1rem 1.1rem; display: grid; gap: 0.25rem; }
+.etiqueta-campo { display: block; font-weight: 700; margin-bottom: 0.35rem; }
+.segmentado { display: grid; grid-template-columns: 1fr 1fr; gap: 0.35rem; padding: 0.25rem; border-radius: 14px; background: var(--fondo); border: 1px solid var(--borde-suave); }
+.segmentado label { position: relative; cursor: pointer; }
+.segmentado input { position: absolute; opacity: 0; pointer-events: none; }
+.segmentado span { display: grid; place-items: center; min-height: 44px; border-radius: 10px; font-weight: 800; }
+.segmentado input:checked + span { background: var(--negro); color: var(--blanco); }
+.segmentado input:focus-visible + span { outline: 3px solid var(--rosa); outline-offset: 2px; }
+#deshacer-precios { margin-bottom: 1rem; }
+
+.chips-filtro { display: flex; gap: 0.4rem; overflow-x: auto; padding: 0.15rem 0 0.35rem; scrollbar-width: none; }
+.chips-filtro::-webkit-scrollbar { display: none; }
+.chips-filtro .chip { flex: none; min-height: 40px; padding: 0 0.95rem; border-radius: 999px; border: 1px solid var(--borde); background: var(--blanco); font: 700 0.9rem var(--fuente-texto); color: var(--texto); cursor: pointer; white-space: nowrap; }
+.chips-filtro .chip[aria-pressed='true'] { background: var(--negro); color: var(--blanco); border-color: var(--negro); }
+
+.grupo-precios { font-size: 1.1rem; margin: 1.25rem 0 0.5rem; display: flex; align-items: baseline; gap: 0.4rem; }
+.grupo-precios small { font: 700 0.8rem var(--fuente-texto); color: var(--texto-suave); }
+.lista-precios { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.45rem; }
+.fila-precio { display: grid; grid-template-columns: 52px minmax(0, 1fr) auto; align-items: center; gap: 0.6rem; padding: 0.55rem; background: var(--blanco); border-radius: 14px; border: 2px solid transparent; box-shadow: var(--sombra); transition: border-color 0.2s, background 0.2s; }
+.fila-precio.apagado { opacity: 0.6; }
+.fila-precio.cambiado { border-color: var(--rosa); background: var(--rosa-suave); }
+.fila-precio img { width: 52px; height: 52px; border-radius: 10px; object-fit: cover; background: var(--rosa-suave); }
+.fp-datos { display: grid; gap: 0.15rem; min-width: 0; }
+.fp-datos strong { font-size: 0.95rem; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.fp-datos small { color: var(--texto-suave); font-size: 0.78rem; }
+.fp-datos small b { font-weight: 800; }
+.fp-datos small b.sube { color: #1F7A45; }
+.fp-datos small b.baja { color: #B3261E; }
+.fp-modo { font: 600 0.78rem var(--fuente-texto); color: var(--texto); border: 1px solid var(--borde-suave); border-radius: 8px; padding: 0.2rem 0.3rem; background: var(--blanco); max-width: 100%; min-height: 32px; }
+.fp-precio { display: flex; align-items: center; gap: 0.25rem; border: 1px solid var(--borde); border-radius: 12px; background: var(--blanco); padding: 0 0.5rem; }
+.fp-precio span { font-weight: 700; font-size: 0.8rem; color: var(--texto-suave); }
+.fp-precio input { width: 5.6rem; border: 0; background: transparent; font: 800 1.05rem var(--fuente-texto); color: var(--texto); padding: 0.6rem 0; text-align: right; }
+.fp-precio input:focus { outline: none; }
+.fp-precio:focus-within { outline: 3px solid var(--rosa); outline-offset: 1px; }
+
+.barra-guardar { position: sticky; bottom: calc(0.75rem + env(safe-area-inset-bottom)); z-index: 20; margin-top: 1rem; display: flex; align-items: center; gap: 0.5rem; padding: 0.6rem 0.6rem 0.6rem 1rem; border-radius: 999px; background: var(--negro); color: var(--blanco); box-shadow: 0 10px 30px rgba(0,0,0,.25); animation: subir-barra 0.25s ease-out; }
+.barra-guardar span { flex: 1; font-weight: 700; font-size: 0.9rem; }
+.barra-guardar .boton-claro { background: transparent; color: var(--blanco); border-color: rgba(255,255,255,.4); }
+.barra-guardar #guardar-precios { background: var(--rosa-logo, #F78BB8); color: var(--negro); }
+@keyframes subir-barra { from { transform: translateY(20px); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .barra-guardar { animation: none; } }
+/* Fila de precio: nombre arriba; abajo «cómo se muestra» y el número */
+.fila-precio { grid-template-columns: 52px minmax(0, 1fr) auto; grid-template-areas: 'foto datos datos' 'foto modo precio'; row-gap: 0.45rem; }
+.fila-precio img { grid-area: foto; align-self: start; }
+.fp-datos { grid-area: datos; }
+.fila-precio .fp-modo { grid-area: modo; align-self: center; min-width: 0; width: 100%; }
+.fp-precio { grid-area: precio; margin: 0; }
+.fp-precio input { width: 5.2rem; }

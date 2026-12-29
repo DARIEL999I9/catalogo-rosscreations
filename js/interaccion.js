@@ -1,7 +1,7 @@
 // Interactividad de la tienda: animaciones, lista de pedido, vista rápida y visor de fotos.
-import { WHATSAPP, INSTAGRAM } from './config.js?v=fd171475';
-import { esc, precio, enlace, FOTO_VACIA, logoGuardado, ajustesGuardados } from './datos.js?v=fd171475';
-import { estadoTienda, htmlAviso } from './horario.js?v=fd171475';
+import { WHATSAPP, INSTAGRAM } from './config.js?v=ba90847a';
+import { esc, precio, precioDe, enlace, FOTO_VACIA, logoGuardado, ajustesGuardados } from './datos.js?v=ba90847a';
+import { estadoTienda, htmlAviso } from './horario.js?v=ba90847a';
 
 const MOVIMIENTO_REDUCIDO = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -239,7 +239,7 @@ export function agregarAlPedido(producto, personalizacion = '') {
   const igual = lista.find((x) => x.codigo === producto.codigo && x.nota === nota);
   if (igual) igual.cantidad += 1;
   else lista.push({
-    codigo: producto.codigo, nombre: producto.nombre, precio: Number(producto.precio),
+    codigo: producto.codigo, nombre: producto.nombre, precio: Number(producto.precio), modo: producto.modo_precio || 'fijo',
     foto: producto.fotos?.[0] || '', nota, cantidad: 1,
   });
   guardarPedido(lista);
@@ -267,8 +267,14 @@ function destellarPedido() {
 }
 
 function totalPedido(lista) {
-  return lista.reduce((s, x) => s + x.precio * x.cantidad, 0);
+  return lista.reduce((s, x) => s + (x.modo === 'consultar' ? 0 : x.precio * x.cantidad), 0);
 }
+// Precio de una línea del pedido según cómo lo muestra la tienda
+function precioLinea(x) {
+  if (x.modo === 'consultar') return 'Precio a confirmar';
+  return (x.modo === 'desde' ? 'Desde ' : '') + precio(x.precio * x.cantidad);
+}
+const totalAproximado = (lista) => lista.some((x) => x.modo === 'consultar' || x.modo === 'desde');
 
 function actualizarBoton() {
   const boton = document.getElementById('boton-pedido');
@@ -296,7 +302,7 @@ function pintarPedido() {
           <div class="item-datos">
             <strong>${esc(x.nombre)}</strong>
             ${x.nota ? `<small>«${esc(x.nota)}»</small>` : ''}
-            <span class="precio">${precio(x.precio * x.cantidad)}</span>
+            <span class="precio">${esc(precioLinea(x))}</span>
           </div>
           <div class="contador" role="group" aria-label="Cantidad">
             <button type="button" data-i="${i}" data-cambio="-1" aria-label="${x.cantidad === 1 ? 'Quitar' : 'Uno menos'}">${x.cantidad === 1 ? '🗑' : '−'}</button>
@@ -305,17 +311,18 @@ function pintarPedido() {
           </div>
         </li>`).join('')}
     </ul>
-    <div class="total-pedido"><span>Total</span><strong>${precio(totalPedido(lista))}</strong></div>
+    <div class="total-pedido"><span>${totalAproximado(lista) ? 'Total aproximado' : 'Total'}</span><strong>${precio(totalPedido(lista))}</strong></div>
+    ${totalAproximado(lista) ? '<p class="ayuda nota-total">Algunos precios cambian según la temporada: te confirmamos el total por WhatsApp.</p>' : ''}
     ${htmlAviso(estadoTienda(ajustesGuardados().horario))}
     <a class="boton boton-ancho" id="enviar-pedido" target="_blank" rel="noopener">Enviar pedido por WhatsApp</a>
     <button type="button" class="enlace-simple" id="vaciar-pedido">Vaciar pedido</button>`;
 
   let texto = 'Hola, quiero hacer este pedido:\n';
   lista.forEach((x, i) => {
-    texto += `\n${i + 1}) ${x.codigo} · ${x.nombre} × ${x.cantidad} — ${precio(x.precio * x.cantidad)}`;
+    texto += `\n${i + 1}) ${x.codigo} · ${x.nombre} × ${x.cantidad} — ${precioLinea(x)}`;
     if (x.nota) texto += `\n   Personalización: ${x.nota}`;
   });
-  texto += `\n\nTotal: ${precio(totalPedido(lista))}`;
+  texto += totalAproximado(lista) ? `\n\nTotal aproximado: ${precio(totalPedido(lista))} (por confirmar)` : `\n\nTotal: ${precio(totalPedido(lista))}`;
   const enviar = cuerpo.querySelector('#enviar-pedido');
   enviar.href = `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(texto)}`;
   enviar.addEventListener('click', (e) => {
@@ -457,7 +464,7 @@ export function abrirVistaRapida(p) {
       <span class="vista-lupa" aria-hidden="true">⤢</span>
     </div>
     <h2>${esc(p.nombre)}</h2>
-    <div class="precio-grande">${precio(p.precio)}</div>
+    <div class="precio-grande">${esc(precioDe(p))}</div>
     ${p.descripcion ? `<p class="descripcion">${esc(p.descripcion)}</p>` : ''}
     ${p.personalizable ? `<div class="campo"><label for="vista-nota">Mensaje o personalización</label>
       <textarea id="vista-nota" maxlength="200" rows="2" placeholder="Ej.: Feliz cumpleaños, mamá. Te quiero mucho."></textarea></div>

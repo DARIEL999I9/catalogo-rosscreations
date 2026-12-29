@@ -682,3 +682,5 @@ a.chip[aria-pressed='true'] { background: var(--primario); border-color: var(--p
 .chip-temporada { padding: 0.3rem 0.75rem; border-radius: 999px; background: var(--rosa-suave); border: 1px solid var(--borde-suave); color: var(--acento-texto); font-weight: 700; font-size: 0.85rem; text-decoration: none; }
 .tt-fotos { grid-template-rows: repeat(2, minmax(0, 1fr)); grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); overflow: hidden; }
 .tt-fotos img { min-height: 0; min-width: 0; }
+.precio.precio-consultar { font-size: 0.85em; color: var(--acento-texto, inherit); }
+.nota-total { margin: -0.25rem 0 0.75rem; }

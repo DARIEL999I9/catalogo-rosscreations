@@ -1,11 +1,11 @@
 // Panel de administración: inicio de sesión y edición de productos.
 // Con ?demo funciona con datos de ejemplo en memoria (nada se guarda).
-import { LOGO_ORIGINAL } from './config.js?v=fd171475';
-import { MODO_DEMO, cliente, esc, precio, FOTO_VACIA, enlace, obtenerAjustes, guardarAjuste, FRANJA_PREDETERMINADA, obtenerResenas, HORARIO_PREDETERMINADO, obtenerLooks, obtenerTemporadas } from './datos.js?v=fd171475';
-import { htmlFranja, separarEmojis } from './franja.js?v=fd171475';
-import { estrellasHTML } from './resenas.js?v=fd171475';
-import { iniciarPetalos, resolverEfecto, efectoDeHoy, EFECTOS } from './petalos.js?v=fd171475';
-import { estadoTienda, NOMBRES_DIAS } from './horario.js?v=fd171475';
+import { LOGO_ORIGINAL } from './config.js?v=ba90847a';
+import { MODO_DEMO, cliente, esc, precio, precioDe, MODOS_PRECIO, FOTO_VACIA, enlace, obtenerAjustes, guardarAjuste, FRANJA_PREDETERMINADA, obtenerResenas, HORARIO_PREDETERMINADO, obtenerLooks, obtenerTemporadas } from './datos.js?v=ba90847a';
+import { htmlFranja, separarEmojis } from './franja.js?v=ba90847a';
+import { estrellasHTML } from './resenas.js?v=ba90847a';
+import { iniciarPetalos, resolverEfecto, efectoDeHoy, EFECTOS } from './petalos.js?v=ba90847a';
+import { estadoTienda, NOMBRES_DIAS } from './horario.js?v=ba90847a';
 
 // Hay que leer la dirección ANTES de crear el cliente de Supabase, porque él la limpia.
 const HASH_INICIAL = location.hash;
@@ -13,10 +13,10 @@ const VIENE_A_ELEGIR_CLAVE = /type=(invite|recovery)/.test(HASH_INICIAL);
 const EDITAR_INICIAL = decodeURIComponent((HASH_INICIAL.match(/editar=([^&]+)/) || [])[1] || '');
 
 const $ = (id) => document.getElementById(id);
-const vistas = ['vista-categoria-form', 'vista-temporada-form', 'vista-cargando', 'vista-login', 'vista-clave', 'vista-sin-permiso', 'vista-panel', 'vista-form', 'vista-tienda', 'vista-resenas', 'vista-resena-form', 'vista-looks', 'vista-look-form'];
+const vistas = ['vista-precios', 'vista-categoria-form', 'vista-temporada-form', 'vista-cargando', 'vista-login', 'vista-clave', 'vista-sin-permiso', 'vista-panel', 'vista-form', 'vista-tienda', 'vista-resenas', 'vista-resena-form', 'vista-looks', 'vista-look-form'];
 function mostrar(vista) {
   vistas.forEach((v) => $(v).classList.toggle('oculto', v !== vista));
-  const conPestanas = ['vista-panel', 'vista-tienda', 'vista-resenas', 'vista-looks'].includes(vista);
+  const conPestanas = ['vista-panel', 'vista-precios', 'vista-tienda', 'vista-resenas', 'vista-looks'].includes(vista);
   $('pestanas').classList.toggle('oculto', !conPestanas);
   $('pestanas').querySelectorAll('button').forEach((b) => b.setAttribute('aria-current', String(b.dataset.vista === vista)));
   window.scrollTo(0, 0);
@@ -151,8 +151,8 @@ const apiReal = {
 };
 
 async function crearApiDemo() {
-  const { PRODUCTOS_DEMO, RESENAS_DEMO, LOOKS_DEMO, TEMPORADAS_DEMO } = await import('./demo.js?v=fd171475');
-  const { CATEGORIAS } = await import('./config.js?v=fd171475');
+  const { PRODUCTOS_DEMO, RESENAS_DEMO, LOOKS_DEMO, TEMPORADAS_DEMO } = await import('./demo.js?v=ba90847a');
+  const { CATEGORIAS } = await import('./config.js?v=ba90847a');
   const categoriasDemo = CATEGORIAS.map((c, i) => ({ ...c, id: i + 1, orden: (i + 1) * 10 }));
   const temporadasDemo = TEMPORADAS_DEMO.map((t) => ({ ...t }));
   const looksDemo = LOOKS_DEMO.map((l) => ({ ...l }));
@@ -368,7 +368,7 @@ function pintarLista() {
         <div class="datos">
           <strong>${esc(p.nombre)}</strong>
           <small>${esc(p.codigo)} · ${esc(p.categoria || 'Sin categoría')}${emojisTemporada ? ' · ' + esc(emojisTemporada) : ''}</small>
-          <span class="precio">${precio(p.precio)}</span>
+          <span class="precio">${esc(precioDe(p))}</span>
         </div>
         <div class="controles">
           <div class="mini-interruptores">
@@ -467,6 +467,8 @@ function abrirFormulario(p = null) {
   $('f-categoria').value = p?.categoria || '';
   pintarSelectorTemporadas(p?.temporada_ids || []);
   $('f-precio').value = p ? Number(p.precio) : '';
+  $('f-modo-precio').value = p?.modo_precio || 'fijo';
+  explicarModo();
   $('f-codigo').value = p?.codigo || '';
   $('f-descripcion').value = p?.descripcion || '';
   $('f-etiqueta').value = p?.etiqueta || '';
@@ -597,6 +599,7 @@ $('form-producto').addEventListener('submit', async (e) => {
     categoria: $('f-categoria').value || null,
     temporada_ids: [...$('f-temporadas').querySelectorAll('input:checked')].map((i) => Number(i.value)),
     precio: Number($('f-precio').value),
+    modo_precio: $('f-modo-precio').value || 'fijo',
     codigo: $('f-codigo').value.trim().toUpperCase(),
     descripcion: $('f-descripcion').value.trim(),
     etiqueta: $('f-etiqueta').value || null,
@@ -673,7 +676,11 @@ $('borrar').addEventListener('click', async () => {
 $('pestanas').addEventListener('click', (e) => {
   const b = e.target.closest('[data-vista]');
   if (!b) return;
+  if (cambiosPrecio.size && b.dataset.vista !== 'vista-precios'
+    && !confirm(`Tienes ${cambiosPrecio.size} ${cambiosPrecio.size === 1 ? 'precio' : 'precios'} sin guardar. ¿Salir sin guardar?`)) return;
+  if (b.dataset.vista !== 'vista-precios') cambiosPrecio.clear();
   mostrar(b.dataset.vista);
+  if (b.dataset.vista === 'vista-precios') pintarPrecios();
   if (b.dataset.vista === 'vista-tienda') {
     const actual = $('opciones-efecto').querySelector('[aria-checked="true"]')?.dataset.efecto || 'auto';
     mostrarEfecto(actual);
@@ -1540,6 +1547,213 @@ $('borrar-temporada').addEventListener('click', async () => {
     aviso('Temporada borrada.');
   } catch (fallo) { console.error(fallo); $('temporada-error').textContent = 'No se pudo borrar.'; }
 });
+
+// =============================================================
+// Precios: cambiar uno o muchos a la vez
+// =============================================================
+const cambiosPrecio = new Map();        // id → { precio, modo_precio } pendientes de guardar
+let filtroPrecioCat = '';
+const CLAVE_DESHACER = 'ross-precios-deshacer';
+
+$('f-modo-precio').innerHTML = Object.entries(MODOS_PRECIO).map(([v, t]) => `<option value="${v}">${t}</option>`).join('');
+const AYUDA_MODO = {
+  fijo: 'La tienda muestra el precio tal cual: RD$ 1,500.',
+  desde: 'La tienda muestra «Desde RD$ 1,500». Ideal para arreglos que cambian de precio según la flor o la temporada.',
+  consultar: 'La tienda muestra «Precio por WhatsApp» y no enseña el número. El cliente te escribe y tú le das el precio del día.',
+};
+function explicarModo() { $('f-modo-ayuda').textContent = AYUDA_MODO[$('f-modo-precio').value] || ''; }
+$('f-modo-precio').addEventListener('change', explicarModo);
+
+const valorPendiente = (p) => ({ precio: Number(p.precio), modo_precio: p.modo_precio || 'fijo', ...cambiosPrecio.get(p.id) });
+
+function marcarCambio(p, campos) {
+  const nuevo = { ...valorPendiente(p), ...campos };
+  if (nuevo.precio === Number(p.precio) && nuevo.modo_precio === (p.modo_precio || 'fijo')) cambiosPrecio.delete(p.id);
+  else cambiosPrecio.set(p.id, nuevo);
+}
+
+function llenarGruposAjuste() {
+  const n = (lista) => ` (${lista.length})`;
+  $('am-grupo').innerHTML = `<option value="todos">Todos los productos${n(productos)}</option>
+    <optgroup label="Categoría">${categorias.map((c) =>
+      `<option value="cat:${esc(c.nombre)}">${esc(c.emoji || '')} ${esc(c.nombre)}${n(productos.filter((p) => p.categoria === c.nombre))}</option>`).join('')}</optgroup>
+    ${temporadas.length ? `<optgroup label="Temporada">${temporadas.map((t) =>
+      `<option value="temp:${t.id}">${esc(t.emoji || '')} ${esc(t.nombre)}${n(productos.filter((p) => (p.temporada_ids || []).includes(t.id)))}</option>`).join('')}</optgroup>` : ''}
+    <option value="visibles">Solo lo que está pintado abajo (búsqueda actual)</option>`;
+}
+
+function productosFiltradosPrecio() {
+  const q = $('pr-buscar').value.trim().toLowerCase();
+  return productos.filter((p) => (!filtroPrecioCat || p.categoria === filtroPrecioCat)
+    && (!q || (p.nombre + ' ' + p.codigo).toLowerCase().includes(q)));
+}
+
+function pintarPrecios() {
+  const grupoElegido = $('am-grupo').value;
+  llenarGruposAjuste();
+  if (grupoElegido && [...$('am-grupo').options].some((o) => o.value === grupoElegido)) $('am-grupo').value = grupoElegido;
+  $('pr-chips').innerHTML = [['', 'Todas'], ...categorias.map((c) => [c.nombre, `${c.emoji || ''} ${c.nombre}`])]
+    .map(([v, t]) => `<button type="button" class="chip" data-cat="${esc(v)}" aria-pressed="${filtroPrecioCat === v}">${esc(t.trim())}</button>`).join('');
+  const lista = productosFiltradosPrecio();
+  const grupos = categorias.map((c) => [c, lista.filter((p) => p.categoria === c.nombre)]).filter(([, l]) => l.length);
+  const sinCat = lista.filter((p) => !categorias.some((c) => c.nombre === p.categoria));
+  if (sinCat.length) grupos.push([{ nombre: 'Sin categoría', emoji: '❔' }, sinCat]);
+  $('lista-precios').innerHTML = grupos.map(([c, l]) => `
+    <h2 class="grupo-precios">${esc(c.emoji || '')} ${esc(c.nombre)} <small>${l.length}</small></h2>
+    <ul class="lista-precios">${l.map(filaPrecio).join('')}</ul>`).join('')
+    || '<p class="vacio">No hay productos con esa búsqueda.</p>';
+  pintarBarraPrecios();
+}
+
+function filaPrecio(p) {
+  const v = valorPendiente(p);
+  const cambiado = cambiosPrecio.has(p.id);
+  const antes = Number(p.precio);
+  const dif = v.precio - antes;
+  return `
+    <li class="fila-precio${cambiado ? ' cambiado' : ''}${p.disponible ? '' : ' apagado'}" data-id="${p.id}">
+      <img src="${esc(p.fotos?.[0] || FOTO_VACIA)}" alt="" loading="lazy">
+      <div class="fp-datos">
+        <strong>${esc(p.nombre)}</strong>
+        <small>${esc(p.codigo)}${cambiado && dif ? ` · antes ${precio(antes)} <b class="${dif > 0 ? 'sube' : 'baja'}">${dif > 0 ? '▲' : '▼'} ${precio(Math.abs(dif))}</b>` : ''}</small>
+      </div>
+      <select class="fp-modo" aria-label="Cómo se muestra el precio de ${esc(p.nombre)}">
+        ${Object.entries(MODOS_PRECIO).map(([m, t]) => `<option value="${m}" ${v.modo_precio === m ? 'selected' : ''}>${t}</option>`).join('')}
+      </select>
+      <label class="fp-precio">
+        <span>RD$</span>
+        <input type="number" inputmode="numeric" min="0" step="1" value="${v.precio}" aria-label="Precio de ${esc(p.nombre)} en pesos">
+      </label>
+    </li>`;
+}
+
+function pintarBarraPrecios() {
+  const n = cambiosPrecio.size;
+  $('barra-precios').classList.toggle('oculto', !n);
+  $('cuenta-cambios').textContent = `${n} ${n === 1 ? 'cambio' : 'cambios'} sin guardar`;
+  let ultimo = null;
+  try { ultimo = JSON.parse(localStorage.getItem(CLAVE_DESHACER) || 'null'); } catch { /* sin almacenamiento */ }
+  const boton = $('deshacer-precios');
+  boton.classList.toggle('oculto', !ultimo?.antes?.length || !!n);
+  if (ultimo?.antes?.length) {
+    const cuando = new Date(ultimo.fecha).toLocaleString('es-DO', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+    boton.textContent = `↩ Deshacer el último cambio (${ultimo.antes.length} ${ultimo.antes.length === 1 ? 'precio' : 'precios'}, ${cuando})`;
+  }
+}
+
+// Actualiza solo la fila tocada, sin repintar (para no perder el teclado)
+function refrescarFila(li, p) {
+  const v = valorPendiente(p);
+  li.classList.toggle('cambiado', cambiosPrecio.has(p.id));
+  const dif = v.precio - Number(p.precio);
+  li.querySelector('small').innerHTML = `${esc(p.codigo)}${cambiosPrecio.has(p.id) && dif ? ` · antes ${precio(Number(p.precio))} <b class="${dif > 0 ? 'sube' : 'baja'}">${dif > 0 ? '▲' : '▼'} ${precio(Math.abs(dif))}</b>` : ''}`;
+  pintarBarraPrecios();
+}
+
+$('lista-precios').addEventListener('input', (e) => {
+  const li = e.target.closest('[data-id]');
+  if (!li || e.target.type !== 'number') return;
+  const p = productos.find((x) => String(x.id) === li.dataset.id);
+  const valor = e.target.value === '' ? Number(p.precio) : Math.max(0, Math.round(Number(e.target.value)));
+  marcarCambio(p, { precio: valor });
+  refrescarFila(li, p);
+});
+$('lista-precios').addEventListener('change', (e) => {
+  const li = e.target.closest('[data-id]');
+  if (!li || !e.target.classList.contains('fp-modo')) return;
+  const p = productos.find((x) => String(x.id) === li.dataset.id);
+  marcarCambio(p, { modo_precio: e.target.value });
+  refrescarFila(li, p);
+});
+// Al tocar el número se selecciona todo, para escribir encima directo
+$('lista-precios').addEventListener('focusin', (e) => { if (e.target.type === 'number') e.target.select(); });
+
+$('pr-buscar').addEventListener('input', pintarPrecios);
+$('pr-chips').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-cat]');
+  if (!b) return;
+  filtroPrecioCat = b.dataset.cat;
+  pintarPrecios();
+});
+
+$('am-aplicar').addEventListener('click', () => {
+  const error = $('am-error');
+  const cantidad = Number($('am-cantidad').value);
+  if (!(cantidad > 0)) return (error.textContent = 'Escribe cuánto quieres subir o bajar.');
+  const sentido = Number(document.querySelector('input[name="am-sentido"]:checked').value);
+  const porciento = $('am-unidad').value === '%';
+  if (porciento && sentido < 0 && cantidad >= 100) return (error.textContent = 'No se puede bajar 100 % o más.');
+  const paso = Number($('am-redondeo').value);
+  const grupo = $('am-grupo').value;
+  const elegidos = grupo === 'todos' ? productos
+    : grupo === 'visibles' ? productosFiltradosPrecio()
+    : grupo.startsWith('cat:') ? productos.filter((p) => p.categoria === grupo.slice(4))
+    : productos.filter((p) => (p.temporada_ids || []).includes(Number(grupo.slice(5))));
+  if (!elegidos.length) return (error.textContent = 'Ese grupo no tiene productos.');
+  error.textContent = '';
+  elegidos.forEach((p) => {
+    const base = valorPendiente(p).precio;
+    let nuevo = porciento ? base * (1 + sentido * cantidad / 100) : base + sentido * cantidad;
+    nuevo = Math.max(0, Math.round(nuevo / paso) * paso);
+    marcarCambio(p, { precio: nuevo });
+  });
+  // Mostrar justo ese grupo para revisar
+  filtroPrecioCat = grupo.startsWith('cat:') ? grupo.slice(4) : (grupo === 'visibles' ? filtroPrecioCat : '');
+  if (grupo !== 'visibles') $('pr-buscar').value = '';
+  $('ajuste-masivo').open = false;
+  pintarPrecios();
+  aviso(`${elegidos.length} ${elegidos.length === 1 ? 'precio listo' : 'precios listos'} para revisar. Toca «Guardar» para aplicarlos.`);
+  $('lista-precios').scrollIntoView({ behavior: 'smooth', block: 'start' });
+});
+
+$('descartar-precios').addEventListener('click', () => {
+  cambiosPrecio.clear();
+  pintarPrecios();
+  aviso('Cambios descartados.');
+});
+
+async function guardarPrecios(lista) {
+  // lista: [{ p, precio, modo_precio }]
+  await Promise.all(lista.map(({ p, precio: valor, modo_precio }) =>
+    api.cambiar(p.id, { precio: valor, modo_precio }).then(() => { p.precio = valor; p.modo_precio = modo_precio; })));
+}
+
+$('guardar-precios').addEventListener('click', async () => {
+  const boton = $('guardar-precios');
+  const lista = [...cambiosPrecio].map(([id, v]) => ({ p: productos.find((x) => x.id === id), ...v }));
+  const antes = lista.map(({ p }) => ({ id: p.id, precio: Number(p.precio), modo_precio: p.modo_precio || 'fijo' }));
+  boton.disabled = true; boton.textContent = 'Guardando…';
+  try {
+    await guardarPrecios(lista);
+    try { localStorage.setItem(CLAVE_DESHACER, JSON.stringify({ fecha: Date.now(), antes })); } catch { /* sin almacenamiento */ }
+    cambiosPrecio.clear();
+    pintarPrecios(); pintarLista();
+    aviso(`Listo: ${lista.length} ${lista.length === 1 ? 'precio actualizado' : 'precios actualizados'} en la tienda.`);
+  } catch (fallo) {
+    console.error(fallo);
+    // Lo que sí se guardó ya quedó en «productos»; quitamos esos de pendientes
+    lista.forEach(({ p, precio: valor, modo_precio }) => { if (Number(p.precio) === valor && (p.modo_precio || 'fijo') === modo_precio) cambiosPrecio.delete(p.id); });
+    pintarPrecios(); pintarLista();
+    aviso('Algunos precios no se pudieron guardar. Revisa tu conexión y toca «Guardar» otra vez.');
+  } finally {
+    boton.disabled = false; boton.textContent = 'Guardar';
+  }
+});
+
+$('deshacer-precios').addEventListener('click', async () => {
+  let ultimo = null;
+  try { ultimo = JSON.parse(localStorage.getItem(CLAVE_DESHACER) || 'null'); } catch { /* sin almacenamiento */ }
+  const lista = (ultimo?.antes || []).map((a) => ({ p: productos.find((x) => x.id === a.id), precio: a.precio, modo_precio: a.modo_precio })).filter((x) => x.p);
+  if (!lista.length || !confirm(`¿Volver ${lista.length} ${lista.length === 1 ? 'precio' : 'precios'} a como estaban antes del último cambio?`)) return;
+  try {
+    await guardarPrecios(lista);
+    try { localStorage.removeItem(CLAVE_DESHACER); } catch { /* sin almacenamiento */ }
+    pintarPrecios(); pintarLista();
+    aviso('Precios devueltos a como estaban.');
+  } catch (fallo) { console.error(fallo); aviso('No se pudo deshacer. Inténtalo de nuevo.'); }
+});
+
+window.addEventListener('beforeunload', (e) => { if (cambiosPrecio.size) { e.preventDefault(); e.returnValue = ''; } });
 
 arrancar().catch((fallo) => {
   console.error(fallo);

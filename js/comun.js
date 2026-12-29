@@ -1,9 +1,9 @@
 // Partes que se repiten en todas las páginas: encabezado, menú inferior, pie y tarjetas.
-import { NOMBRE_TIENDA, WHATSAPP, INSTAGRAM, INSTAGRAM_USUARIO } from './config.js?v=fd171475';
-import { esc, precio, enlace, FOTO_VACIA, ajustesGuardados, obtenerAjustes, aplicarLogo, categoriasGuardadas, obtenerCategoriasTienda } from './datos.js?v=fd171475';
-import { pintarFranja } from './franja.js?v=fd171475';
-import { estadoTienda, htmlAviso, htmlEstadoCorto } from './horario.js?v=fd171475';
-import { iniciarInteraccion, revelar, registrarProductos, alternarFotos } from './interaccion.js?v=fd171475';
+import { NOMBRE_TIENDA, WHATSAPP, INSTAGRAM, INSTAGRAM_USUARIO } from './config.js?v=ba90847a';
+import { esc, precio, precioDe, enlace, FOTO_VACIA, ajustesGuardados, obtenerAjustes, aplicarLogo, categoriasGuardadas, obtenerCategoriasTienda } from './datos.js?v=ba90847a';
+import { pintarFranja } from './franja.js?v=ba90847a';
+import { estadoTienda, htmlAviso, htmlEstadoCorto } from './horario.js?v=ba90847a';
+import { iniciarInteraccion, revelar, registrarProductos, alternarFotos } from './interaccion.js?v=ba90847a';
 export { revelar, registrarProductos };
 
 const ICONOS = {
@@ -128,7 +128,7 @@ export function tarjetaProducto(p) {
       ${p.etiqueta ? `<span class="etiqueta" data-tipo="${esc(p.etiqueta)}">${esc(p.etiqueta)}</span>` : ''}
       <div class="info">
         <span class="nombre">${esc(p.nombre)}</span>
-        <span class="precio">${precio(p.precio)}</span>
+        <span class="precio${p.modo_precio === 'consultar' ? ' precio-consultar' : ''}">${esc(precioDe(p))}</span>
       </div>
     </a>`;
 }
