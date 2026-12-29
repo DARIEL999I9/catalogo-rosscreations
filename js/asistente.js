@@ -1,8 +1,8 @@
 // Asistente de regalos de ROSS CREATIONS: entiende presupuesto, para quién es, la ocasión y el tipo de producto,
 // y responde con productos reales de la tienda (y combinaciones que caben en el presupuesto). Sin IA externa: gratis.
-import { obtenerProductos, esc, precio, precioDe, enlace, FOTO_VACIA } from './datos.js?v=6c890e09';
-import { WHATSAPP } from './config.js?v=6c890e09';
-import { crearHoja, abrirHoja, agregarAlPedido, abrirVistaRapida, aviso, registrarProductos } from './interaccion.js?v=6c890e09';
+import { obtenerProductos, esc, precio, precioDe, enlace, FOTO_VACIA } from './datos.js?v=b1d60cc5';
+import { WHATSAPP } from './config.js?v=b1d60cc5';
+import { crearHoja, abrirHoja, agregarAlPedido, abrirVistaRapida, aviso, registrarProductos } from './interaccion.js?v=b1d60cc5';
 
 // ---------------- texto
 const normal = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
@@ -82,7 +82,7 @@ const grupoDe = (r) => ['bebe', 'graduacion', 'eterna', 'flor', 'bandeja', 'acce
 
 // ---------------- para quién / ocasión / tipo
 const PERFILES = {
-  novio: { palabras: ['novio', 'esposo', 'marido', 'mi hombre', 'el novio', 'pareja hombre', 'enamorado'], etiqueta: 'tu novio', pesos: { bebida: 4, bandeja: 3.5, souvenir: 3, papa: 2, dinero: 2, accesorio: 0.5, eterna: 1, globo: 1, cumple: 0.5, flor: -2, peluche: -1, bebe: -9, mama: -3 } },
+  novio: { palabras: ['novio', 'esposo', 'marido', 'mi hombre', 'el novio', 'pareja hombre', 'enamorado'], etiqueta: 'tu novio', pesos: { bebida: 4, bandeja: 3.5, souvenir: 3, dinero: 2, accesorio: 0.5, eterna: 1, globo: 1, cumple: 0.5, flor: -2, peluche: -1, bebe: -9, mama: -3 } },
   papa: { palabras: ['papa', 'padre', 'abuelo', 'suegro', 'dia de los padres', 'dia del padre'], etiqueta: 'papá', pesos: { papa: 5, bebida: 3.5, bandeja: 3, souvenir: 2.5, flor: -2, peluche: -2, bebe: -9, mama: -4, amor: -1 } },
   hombre: { palabras: ['amigo', 'hermano', 'primo', 'jefe', 'companero', 'hombre', 'caballero'], etiqueta: 'él', pesos: { bebida: 3, bandeja: 3, souvenir: 3, papa: 1, flor: -1.5, peluche: -1, bebe: -9, mama: -3, amor: -2 } },
   novia: { palabras: ['novia', 'esposa', 'mi mujer', 'mi amor', 'enamorada', 'pareja'], etiqueta: 'tu novia', pesos: { flor: 3, eterna: 3, amor: 3, accesorio: 2.5, peluche: 2, globo: 1, bandeja: 1, bebe: -9, papa: -4, mama: -1, bebida: -0.5 } },
@@ -166,23 +166,92 @@ function combinar(items, max) {
 
 // ---------------- conversación
 const ctx = { quien: null, ocasion: null, tipo: null, pres: null };
-const SALUDO = /^(hola|buenas|buenos dias|buenas tardes|buenas noches|saludos|hey|klk|que tal|ola)\b/;
+
+// ---------------- personalidad: Rosi 🌸
+let ultimaFrase = '';
+function variar(opciones) {
+  const libres = opciones.filter((o) => o !== ultimaFrase);
+  ultimaFrase = libres[Math.floor(Math.random() * libres.length)] || opciones[0];
+  return ultimaFrase;
+}
+const CHARLA = [
+  { si: /^(hola|holi|buenas|buenos dias|buenas tardes|buenas noches|saludos|hey|klk|que lo que|dime a ver|wepa|ola)\b/, max: 4, r: [
+    '¡Holaaa! 🌸 Soy Rosi, la asistente de ROSS CREATIONS. ¿A quién vamos a enamorar hoy?',
+    '¡Klk! 😄 Aquí Rosi, lista pa\' ayudarte a encontrar el regalo perfecto. ¿Para quién es?',
+    '¡Hola, hola! 💕 Dime para quién es el regalo y cuánto quieres gastar, y yo hago la magia ✨',
+  ] },
+  { si: /(como estas|como tu ta|como te va|que tal estas|como andas|todo bien)/, r: [
+    '¡Feliz como un ramo recién hecho! 🌹 ¿Y tú? ¿Buscando un detallito para alguien especial?',
+    'Aquí, oliendo a rosas todo el día 😌🌸. ¿En qué te ayudo?',
+    '¡De lo más bien! Rodeada de flores y bandejas, imagínate 😋. ¿Qué andas buscando?',
+  ] },
+  { si: /(quien eres|como te llamas|tu nombre|eres un bot|eres real|eres humana|eres una ia|eres robot)/, r: [
+    'Soy Rosi 🌸, la asistente virtual de ROSS CREATIONS. No como, no duermo… pero sí sé qué regalo le va a encantar a tu persona favorita 😉',
+    'Me llamo Rosi, una asistente virtual 🤖💕. Para cosas como envíos o pagos, la dueña te atiende en persona por WhatsApp.',
+  ] },
+  { si: /(que es ross|que venden|que hacen|a que se dedican|que tienen|que ofrecen)/, r: [
+    'En ROSS CREATIONS creamos detalles que enamoran: arreglos florales, rosas eternas, bandejas de charcutería, accesorios, souvenirs y globos personalizados 🎁. ¡Todo hecho con amor!',
+  ], chips: ['Lo más pedido ⭐', 'Regalo con RD$ 3,000', 'Rosas eternas 🌹'] },
+  { si: /(chiste|algo gracioso|hazme reir|cuentame algo)/, r: [
+    '¿Sabes por qué las rosas nunca pelean? 🌹 Porque siempre arreglan sus diferencias… ¡en un arreglo floral! 😂',
+    '—Amor, ¿qué me vas a regalar? —Nada… —¡¿Nada?! —…nada más y nada menos que una bandeja de ROSS CREATIONS 😎🧺',
+    'Dicen que el dinero no compra la felicidad… pero sí compra flores, y es casi lo mismo 🌸😌',
+    '¿Qué le dijo un girasol al otro? «Tú sí que me alegras el día» 🌻😄',
+  ] },
+  { si: /(te amo|te quiero|eres linda|eres bella|que bonita|me gustas|casate conmigo)/, r: [
+    'Ay, me sonrojé 🙈💕 Pero guarda ese amor para quien le vas a regalar… ¿te ayudo a elegir?',
+    '¡Qué lindo! 🥹 Yo también te quiero… ¡como cliente! 😂 ¿Buscamos algo especial?',
+  ] },
+  { si: /(jaja|jeje|jiji|lol|xd|😂|🤣)/, r: ['😂 ¡Me alegra sacarte una risa! ¿Seguimos buscando el regalo?', 'Jajaja 😄 Bueno, bueno, volvamos a lo importante: ¿para quién es el detalle?'] },
+  { si: /(estoy pelao|estoy pelado|sin cuartos|no tengo cuartos|no tengo dinero|poco dinero|ando pelao|presupuesto bajo|algo baratito)/, barato: true, r: [
+    '¡Tranquilo/a, que aquí hay amor pa\' todos los bolsillos! 😅💸 Mira estas opciones económicas:',
+    'Lo importante es el detalle, no el precio 💕. Estas son de las más económicas:',
+  ] },
+  { si: /(esta brava|esta molesta|esta enojada|metí la pata|meti la pata|me pelee|esta peleada|la cague|necesito perdon)/, perdon: true, r: [
+    'Uy… 😬 Tranquilo/a, que unas flores arreglan más de lo que crees 🌹. Mira estas:',
+    'Modo reconciliación activado 💐🙏 Te recomiendo estos:',
+  ] },
+  { si: /^(gracias|muchas gracias|mil gracias|thank|grax)/, r: [
+    '¡De nada! 🌸 Cuando estés listo/a, toca «Mi pedido» y lo envías por WhatsApp.',
+    '¡Con mucho gusto! 💕 Aquí estoy si necesitas otra idea.',
+    '¡Para eso estoy! 😊 Que le encante ese regalo.',
+  ] },
+  { si: /^(ok|okay|oki|perfecto|listo|dale|vale|bien|genial|super|chevere|nitido|brutal)\b/, max: 3, r: [
+    '¡Nítido! 😎 ¿Te muestro algo más?', '¡Perfecto! 💕 ¿Quieres que te arme otra opción?', '¡Dale! Aquí sigo para lo que necesites 🌸',
+  ] },
+  { si: /^(adios|bye|chao|nos vemos|hasta luego|me voy)/, r: [
+    '¡Chao! 👋 Vuelve cuando quieras, que aquí siempre hay flores frescas 🌸',
+    '¡Hasta pronto! 💕 Y recuerda: un detalle a tiempo vale más que mil excusas 😉',
+  ] },
+  { si: /^(ayuda|help|que puedo preguntar|como funciona|que sabes hacer)/, r: [
+    'Puedo buscarte productos por precio, por persona o por ocasión, y hasta armarte combos 🎁. Prueba con: «regalo para mi novio con 5 mil», «flores de menos de 2000» o «algo para mamá».',
+  ] },
+];
+const INTRO_COMBO = ['Con {m}{p} te armé estas opciones 🎁 (toca un producto para verlo):', '¡Mira lo que se puede hacer con {m}{p}! 😍 Toca un producto para verlo:',
+  'Con {m}{p} vas a quedar como la realeza 👑. Estas son mis ideas:'];
+const INTRO_LISTA = ['Mis recomendaciones{p} 💕', '¡Uff, estas son de las más lindas{p}! 😍', 'Mira lo que encontré{p} 👇', 'Esto le va a encantar{p} ✨'];
 
 async function responder(mensaje) {
   const t = normal(mensaje);
   const items = await cargar();
   if (!t) return { texto: '¿En qué te ayudo? 😊', chips: chipsInicio() };
-  if (SALUDO.test(t) && t.split(' ').length <= 3) return { texto: '¡Hola! 💕 Cuéntame para quién es el regalo o cuánto quieres gastar, y te muestro opciones.', chips: chipsInicio() };
-  if (/^(gracias|muchas gracias|ok|okay|perfecto|listo|dale)\b/.test(t)) return { texto: '¡Con gusto! 🌸 Cuando quieras, toca «Mi pedido» para enviarlo por WhatsApp.', chips: chipsInicio() };
+  // charla: saludos, chistes, etc. Si el mensaje también trae una búsqueda, la charla solo pone el tono.
+  let tono = null;
+  for (const c of CHARLA) {
+    if (!c.si.test(t)) continue;
+    const corto = t.split(' ').length <= (c.max || 6);
+    if (c.barato || c.perdon) { tono = c; break; }
+    if (corto || !/\d|para|regalo|flor|ramo|bandeja|rosa|cadena|termo|globo/.test(t)) return { texto: variar(c.r), chips: c.chips || chipsInicio() };
+  }
   if (tiene(t, ['horario', 'abren', 'abierto', 'cierran', 'hora'])) return { texto: 'Puedes ver si estamos abiertos al final de la página. Para coordinar tu pedido, escríbenos por WhatsApp 💬', whatsapp: true };
   if (tiene(t, ['envio', 'delivery', 'entrega', 'llevan', 'donde estan', 'ubicacion', 'direccion', 'pago', 'transferencia'])) return { texto: 'Eso te lo confirmamos directo por WhatsApp (envíos, zona y forma de pago) 💬', whatsapp: true };
 
   // lo que dijo ahora
   const quien = detectar(t, Object.fromEntries(Object.entries(PERFILES).map(([k, v]) => [k, v.palabras])));
-  const ocasion = detectar(t, Object.fromEntries(Object.entries(OCASIONES).map(([k, v]) => [k, v.palabras])));
+  const ocasion = detectar(t, Object.fromEntries(Object.entries(OCASIONES).map(([k, v]) => [k, v.palabras]))) || (tono?.perdon ? 'perdon' : null);
   const tipo = detectar(t, TIPOS);
   const pres = presupuesto(t);
-  const barato = tiene(t, ['barat', 'economic', 'mas bajo', 'menor precio', 'sencill', 'poco dinero']);
+  const barato = tiene(t, ['barat', 'economic', 'mas bajo', 'menor precio', 'sencill', 'poco dinero']) || !!tono?.barato;
   const caro = tiene(t, ['caro', 'lujo', 'grande', 'mas bonito', 'especial', 'premium']);
   const popular = tiene(t, ['vendido', 'popular', 'pedido', 'recomienda', 'recomiendas', 'favorito', 'destacado', 'mejor']);
   const quiereCombo = tiene(t, ['armar', 'arma', 'combo', 'combinar', 'regalo', 'que puedo comprar', 'que le compro', 'que le regalo', 'con eso', 'paquete']);
@@ -205,9 +274,11 @@ async function responder(mensaje) {
 
   // búsqueda libre por palabras del nombre
   if (!reconocido) {
-    const encontrados = lista.filter((i) => palabras.some((w) => i.texto.includes(w))).sort((a, b) => b.puntos - a.puntos).slice(0, 8);
-    if (encontrados.length) return { texto: `Esto encontré 👇`, productos: encontrados, chips: chipsInicio() };
-    return { texto: 'Mmm, no estoy segura de qué buscas 🤔. Prueba con algo como «regalo para mi novia con 3 mil», «flores de 2,000» o «algo para papá».', chips: chipsInicio() };
+    const encontrados = lista.filter((i) => palabras.some((w) => w.length > 3 && new RegExp(`(^|\\s)${w}`).test(i.texto))).sort((a, b) => b.puntos - a.puntos).slice(0, 8);
+    if (encontrados.length) return { texto: variar(['¡Encontré esto! 👇', 'Mira, de eso tenemos 😍👇', 'Aquí tienes 👇✨']), productos: encontrados, chips: chipsInicio() };
+    return { texto: variar(['Mmm, esa no me la sé 🤔😅. Prueba con algo como «regalo para mi novia con 3 mil» o «algo para papá».',
+      'Ay, me perdí un poquito 🙈. Dime para quién es el regalo o cuánto quieres gastar, y te ayudo.',
+      'Eso se lo tendrás que preguntar a la dueña por WhatsApp 😄. Yo soy experta en regalos: ¿para quién buscas?']), chips: chipsInicio() };
   }
 
   const para = [ctx.quien && PERFILES[ctx.quien].etiqueta, ctx.ocasion && OCASIONES[ctx.ocasion].etiqueta].filter(Boolean);
@@ -227,7 +298,7 @@ async function responder(mensaje) {
     if (modo === 'hasta' && (quiereCombo || ctx.quien || ctx.ocasion) && max >= 900) {
       const combos = combinar(candidatos.sort((a, b) => b.puntos - a.puntos), max);
       if (combos.length) {
-        resp.texto = `Con ${precio(max)}${paraTxt}${tipoTxt} puedes armar esto 🎁 (toca un producto para verlo):`;
+        resp.texto = variar(INTRO_COMBO).replace('{m}', precio(max)).replace('{p}', paraTxt + tipoTxt);
         resp.combos = combos;
         resp.textoProductos = unicos.length ? 'O si prefieres un solo detalle que quepa en tu presupuesto:' : '';
       }
@@ -246,7 +317,7 @@ async function responder(mensaje) {
   if (caro) orden = (a, b) => b.valor - a.valor;
   if (popular && !ctx.quien && !ctx.ocasion && !ctx.tipo) candidatos = lista.filter((i) => i.p.destacado).concat(lista.filter((i) => !i.p.destacado));
   const top = candidatos.sort(orden).slice(0, 8);
-  const titulo = popular && !paraTxt ? 'Los favoritos de la tienda ⭐' : barato ? `Lo más económico${paraTxt}${tipoTxt} 👇` : caro ? `Lo más especial${paraTxt}${tipoTxt} ✨` : `Mis recomendaciones${paraTxt}${tipoTxt} 💕`;
+  const titulo = tono ? variar(tono.r) : popular && !paraTxt ? '¡Los favoritos de la casa! ⭐ Estos vuelan:' : barato ? `Lo más económico${paraTxt}${tipoTxt} 👇 (bonito y sin romper el bolsillo 😉)` : caro ? `Lo más especial${paraTxt}${tipoTxt} ✨ Para quedar como un rey o una reina 👑` : variar(INTRO_LISTA).replace('{p}', paraTxt + tipoTxt);
   return { texto: `${titulo}${ctx.quien || ctx.ocasion ? '\n¿Cuánto quieres gastar? Así te armo un regalo completo.' : ''}`, productos: top, chips: chipsTras(ctx) };
 }
 
@@ -339,7 +410,7 @@ function montar() {
   hoja.classList.add('hoja-asistente');
   hoja.querySelector('.hoja-cuerpo').innerHTML = `
     <div class="asis-cabeza"><span class="asis-avatar" aria-hidden="true">🌸</span>
-      <div><strong>Asistente ROSS</strong><small>Te ayudo a elegir el regalo perfecto</small></div></div>
+      <div><strong>Rosi · ROSS CREATIONS</strong><small>Tu asistente de regalos 🎁</small></div></div>
     <div class="asis-lista" aria-live="polite"></div>
     <div class="asis-chips"></div>
     <form class="asis-form">
@@ -367,7 +438,7 @@ function montar() {
       comboBtn.textContent = '✓ Agregado'; comboBtn.disabled = true;
     }
   });
-  burbuja('bot', `<p>¡Hola! Soy el asistente de <strong>ROSS CREATIONS</strong> 💕<br>Dime para quién es el regalo, la ocasión o cuánto quieres gastar, y te muestro opciones de la tienda.</p>`);
+  burbuja('bot', `<p>¡Hola! Soy <strong>Rosi</strong> 🌸, la asistente de <strong>ROSS CREATIONS</strong>.<br>Cuéntame para quién es el regalo, la ocasión o cuánto quieres gastar… ¡y yo hago la magia! ✨</p>`);
   pintarChips(chipsInicio());
   cargar().catch(() => {});
 }
