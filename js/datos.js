@@ -1,6 +1,6 @@
 // Acceso a los datos: productos, categorías y sesión.
 // Con ?demo en la dirección usa productos de ejemplo (sirve para probar sin Supabase).
-import { SUPABASE_URL, SUPABASE_KEY, CATEGORIAS, LOGO_ORIGINAL } from './config.js?v=ba90847a';
+import { SUPABASE_URL, SUPABASE_KEY, CATEGORIAS, LOGO_ORIGINAL } from './config.js?v=6152747f';
 
 export const MODO_DEMO = new URLSearchParams(location.search).has('demo');
 
@@ -15,7 +15,7 @@ export function cliente() {
 }
 
 async function demo() {
-  return import('./demo.js?v=ba90847a');
+  return import('./demo.js?v=6152747f');
 }
 
 // ---------- Lectura pública ----------
@@ -202,15 +202,15 @@ export function precio(valor) {
   return 'RD$ ' + formato.format(Number(valor) || 0);
 }
 
-// Cómo se muestra el precio según lo que eligió la dueña: fijo, «Desde …» o «Precio por WhatsApp»
+// Cómo se muestra el precio según lo que eligió la dueña: fijo, «Desde …» o «Consultar precio al privado»
 export const MODOS_PRECIO = {
   fijo: 'Precio fijo',
   desde: 'Desde… (precio mínimo)',
-  consultar: 'Precio por WhatsApp',
+  consultar: 'Consultar precio al privado',
 };
 export function precioDe(p) {
   const modo = p?.modo_precio || 'fijo';
-  if (modo === 'consultar') return 'Precio por WhatsApp';
+  if (modo === 'consultar') return 'Consultar precio al privado';
   if (modo === 'desde') return 'Desde ' + precio(p.precio);
   return precio(p.precio);
 }

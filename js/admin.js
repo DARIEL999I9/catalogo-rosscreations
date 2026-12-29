@@ -1,11 +1,11 @@
 // Panel de administración: inicio de sesión y edición de productos.
 // Con ?demo funciona con datos de ejemplo en memoria (nada se guarda).
-import { LOGO_ORIGINAL } from './config.js?v=ba90847a';
-import { MODO_DEMO, cliente, esc, precio, precioDe, MODOS_PRECIO, FOTO_VACIA, enlace, obtenerAjustes, guardarAjuste, FRANJA_PREDETERMINADA, obtenerResenas, HORARIO_PREDETERMINADO, obtenerLooks, obtenerTemporadas } from './datos.js?v=ba90847a';
-import { htmlFranja, separarEmojis } from './franja.js?v=ba90847a';
-import { estrellasHTML } from './resenas.js?v=ba90847a';
-import { iniciarPetalos, resolverEfecto, efectoDeHoy, EFECTOS } from './petalos.js?v=ba90847a';
-import { estadoTienda, NOMBRES_DIAS } from './horario.js?v=ba90847a';
+import { LOGO_ORIGINAL } from './config.js?v=6152747f';
+import { MODO_DEMO, cliente, esc, precio, precioDe, MODOS_PRECIO, FOTO_VACIA, enlace, obtenerAjustes, guardarAjuste, FRANJA_PREDETERMINADA, obtenerResenas, HORARIO_PREDETERMINADO, obtenerLooks, obtenerTemporadas } from './datos.js?v=6152747f';
+import { htmlFranja, separarEmojis } from './franja.js?v=6152747f';
+import { estrellasHTML } from './resenas.js?v=6152747f';
+import { iniciarPetalos, resolverEfecto, efectoDeHoy, EFECTOS } from './petalos.js?v=6152747f';
+import { estadoTienda, NOMBRES_DIAS } from './horario.js?v=6152747f';
 
 // Hay que leer la dirección ANTES de crear el cliente de Supabase, porque él la limpia.
 const HASH_INICIAL = location.hash;
@@ -151,8 +151,8 @@ const apiReal = {
 };
 
 async function crearApiDemo() {
-  const { PRODUCTOS_DEMO, RESENAS_DEMO, LOOKS_DEMO, TEMPORADAS_DEMO } = await import('./demo.js?v=ba90847a');
-  const { CATEGORIAS } = await import('./config.js?v=ba90847a');
+  const { PRODUCTOS_DEMO, RESENAS_DEMO, LOOKS_DEMO, TEMPORADAS_DEMO } = await import('./demo.js?v=6152747f');
+  const { CATEGORIAS } = await import('./config.js?v=6152747f');
   const categoriasDemo = CATEGORIAS.map((c, i) => ({ ...c, id: i + 1, orden: (i + 1) * 10 }));
   const temporadasDemo = TEMPORADAS_DEMO.map((t) => ({ ...t }));
   const looksDemo = LOOKS_DEMO.map((l) => ({ ...l }));
@@ -1559,7 +1559,7 @@ $('f-modo-precio').innerHTML = Object.entries(MODOS_PRECIO).map(([v, t]) => `<op
 const AYUDA_MODO = {
   fijo: 'La tienda muestra el precio tal cual: RD$ 1,500.',
   desde: 'La tienda muestra «Desde RD$ 1,500». Ideal para arreglos que cambian de precio según la flor o la temporada.',
-  consultar: 'La tienda muestra «Precio por WhatsApp» y no enseña el número. El cliente te escribe y tú le das el precio del día.',
+  consultar: 'La tienda muestra «Consultar precio al privado» y no enseña el número. El cliente te escribe y tú le das el precio del día.',
 };
 function explicarModo() { $('f-modo-ayuda').textContent = AYUDA_MODO[$('f-modo-precio').value] || ''; }
 $('f-modo-precio').addEventListener('change', explicarModo);

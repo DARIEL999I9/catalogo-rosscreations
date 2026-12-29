@@ -1,7 +1,7 @@
 // Interactividad de la tienda: animaciones, lista de pedido, vista rápida y visor de fotos.
-import { WHATSAPP, INSTAGRAM } from './config.js?v=ba90847a';
-import { esc, precio, precioDe, enlace, FOTO_VACIA, logoGuardado, ajustesGuardados } from './datos.js?v=ba90847a';
-import { estadoTienda, htmlAviso } from './horario.js?v=ba90847a';
+import { WHATSAPP, INSTAGRAM } from './config.js?v=6152747f';
+import { esc, precio, precioDe, enlace, FOTO_VACIA, logoGuardado, ajustesGuardados } from './datos.js?v=6152747f';
+import { estadoTienda, htmlAviso } from './horario.js?v=6152747f';
 
 const MOVIMIENTO_REDUCIDO = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -271,7 +271,7 @@ function totalPedido(lista) {
 }
 // Precio de una línea del pedido según cómo lo muestra la tienda
 function precioLinea(x) {
-  if (x.modo === 'consultar') return 'Precio a confirmar';
+  if (x.modo === 'consultar') return 'Consultar precio';
   return (x.modo === 'desde' ? 'Desde ' : '') + precio(x.precio * x.cantidad);
 }
 const totalAproximado = (lista) => lista.some((x) => x.modo === 'consultar' || x.modo === 'desde');
