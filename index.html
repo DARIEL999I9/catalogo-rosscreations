@@ -29,7 +29,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Great+Vibes&family=Nunito+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/estilos.css?v=6152747f">
+  <link rel="stylesheet" href="css/estilos.css?v=6c890e09">
 </head>
 <body>
   <main>
@@ -82,13 +82,13 @@
   </main>
 
   <script type="module">
-    import { NOMBRE_TIENDA, FRASE_TIENDA, WHATSAPP, INSTAGRAM } from './js/config.js?v=6152747f';
-    import { obtenerProductos, obtenerResenas, obtenerLooks, obtenerTemporadas, temporadasConProductos, categoriasGuardadas, sesionAdmin, esc, enlace, precioDe, logoGuardado, ajustesGuardados } from './js/datos.js?v=6152747f';
-    import { pintarResenas } from './js/resenas.js?v=6152747f';
-    import { montarMarco, pintarCuadricula, ICONO_WHATSAPP, ICONO_INSTAGRAM, mensajeError, revelar } from './js/comun.js?v=6152747f';
-    import { mostrarEntrada } from './js/entrada.js?v=6152747f';
-    import { pintarLookbook } from './js/lookbook.js?v=6152747f';
-    import { iniciarPetalos, resolverEfecto } from './js/petalos.js?v=6152747f';
+    import { NOMBRE_TIENDA, FRASE_TIENDA, WHATSAPP, INSTAGRAM } from './js/config.js?v=6c890e09';
+    import { obtenerProductos, obtenerResenas, obtenerLooks, obtenerTemporadas, temporadasConProductos, categoriasGuardadas, sesionAdmin, esc, enlace, precioDe, logoGuardado, ajustesGuardados } from './js/datos.js?v=6c890e09';
+    import { pintarResenas } from './js/resenas.js?v=6c890e09';
+    import { montarMarco, pintarCuadricula, ICONO_WHATSAPP, ICONO_INSTAGRAM, mensajeError, revelar } from './js/comun.js?v=6c890e09';
+    import { mostrarEntrada } from './js/entrada.js?v=6c890e09';
+    import { pintarLookbook } from './js/lookbook.js?v=6c890e09';
+    import { iniciarPetalos, resolverEfecto } from './js/petalos.js?v=6c890e09';
 
     mostrarEntrada({ forzar: new URLSearchParams(location.search).has('entrada') });
     document.querySelector('.marca-logo').src = logoGuardado();
