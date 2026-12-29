@@ -1,8 +1,8 @@
 // Asistente de regalos de ROSS CREATIONS: entiende presupuesto, para quién es, la ocasión y el tipo de producto,
 // y responde con productos reales de la tienda (y combinaciones que caben en el presupuesto). Sin IA externa: gratis.
-import { obtenerProductos, esc, precio, precioDe, enlace, FOTO_VACIA } from './datos.js?v=b1d60cc5';
-import { WHATSAPP } from './config.js?v=b1d60cc5';
-import { crearHoja, abrirHoja, agregarAlPedido, abrirVistaRapida, aviso, registrarProductos } from './interaccion.js?v=b1d60cc5';
+import { obtenerProductos, esc, precio, precioDe, enlace, FOTO_VACIA } from './datos.js?v=1332b762';
+import { WHATSAPP } from './config.js?v=1332b762';
+import { crearHoja, abrirHoja, agregarAlPedido, abrirVistaRapida, aviso, registrarProductos } from './interaccion.js?v=1332b762';
 
 // ---------------- texto
 const normal = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
@@ -267,7 +267,7 @@ async function responder(mensaje) {
   if (pres) ctx.pres = pres;
 
   const reconocido = quien || ocasion || tipo || pres || barato || caro || popular || ctx.quien || ctx.ocasion || ctx.tipo;
-  const VACIAS = /^(para|quiero|tienes|tiene|algo|regalo|regalar|busco|como|cuanto|cuesta|precio|pesos|favor|tienen|hay|unos|unas|mas|menos|barat|econom)/;
+  const VACIAS = /^(cual|cuales|cuando|donde|porque|quien|esto|esta|este|eso|para|quiero|tienes|tiene|algo|regalo|regalar|busco|como|cuanto|cuesta|precio|pesos|favor|tienen|hay|unos|unas|mas|menos|barat|econom)/;
   const palabras = t.split(' ').filter((w) => w.length > 3 && !VACIAS.test(w)).map((w) => w.replace(/(es|s)$/, ''));
   const c = { ...ctx, palabras };
   const lista = items.map((i) => ({ ...i, puntos: puntuar(i, c) }));

@@ -1,11 +1,11 @@
 // Panel de administración: inicio de sesión y edición de productos.
 // Con ?demo funciona con datos de ejemplo en memoria (nada se guarda).
-import { LOGO_ORIGINAL } from './config.js?v=b1d60cc5';
-import { MODO_DEMO, cliente, esc, precio, precioDe, MODOS_PRECIO, FOTO_VACIA, enlace, obtenerAjustes, guardarAjuste, FRANJA_PREDETERMINADA, obtenerResenas, HORARIO_PREDETERMINADO, obtenerLooks, obtenerTemporadas } from './datos.js?v=b1d60cc5';
-import { htmlFranja, separarEmojis } from './franja.js?v=b1d60cc5';
-import { estrellasHTML } from './resenas.js?v=b1d60cc5';
-import { iniciarPetalos, resolverEfecto, efectoDeHoy, EFECTOS } from './petalos.js?v=b1d60cc5';
-import { estadoTienda, NOMBRES_DIAS } from './horario.js?v=b1d60cc5';
+import { LOGO_ORIGINAL } from './config.js?v=1332b762';
+import { MODO_DEMO, cliente, esc, precio, precioDe, MODOS_PRECIO, FOTO_VACIA, enlace, obtenerAjustes, guardarAjuste, FRANJA_PREDETERMINADA, obtenerResenas, HORARIO_PREDETERMINADO, obtenerLooks, obtenerTemporadas } from './datos.js?v=1332b762';
+import { htmlFranja, separarEmojis } from './franja.js?v=1332b762';
+import { estrellasHTML } from './resenas.js?v=1332b762';
+import { iniciarPetalos, resolverEfecto, efectoDeHoy, EFECTOS } from './petalos.js?v=1332b762';
+import { estadoTienda, NOMBRES_DIAS } from './horario.js?v=1332b762';
 
 // Hay que leer la dirección ANTES de crear el cliente de Supabase, porque él la limpia.
 const HASH_INICIAL = location.hash;
@@ -151,8 +151,8 @@ const apiReal = {
 };
 
 async function crearApiDemo() {
-  const { PRODUCTOS_DEMO, RESENAS_DEMO, LOOKS_DEMO, TEMPORADAS_DEMO } = await import('./demo.js?v=b1d60cc5');
-  const { CATEGORIAS } = await import('./config.js?v=b1d60cc5');
+  const { PRODUCTOS_DEMO, RESENAS_DEMO, LOOKS_DEMO, TEMPORADAS_DEMO } = await import('./demo.js?v=1332b762');
+  const { CATEGORIAS } = await import('./config.js?v=1332b762');
   const categoriasDemo = CATEGORIAS.map((c, i) => ({ ...c, id: i + 1, orden: (i + 1) * 10 }));
   const temporadasDemo = TEMPORADAS_DEMO.map((t) => ({ ...t }));
   const looksDemo = LOOKS_DEMO.map((l) => ({ ...l }));
